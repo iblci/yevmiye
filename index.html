@@ -192,12 +192,12 @@ function keepP(){const m={baslik:'pf-baslik',musteri:'pf-musteri'};Object.keys(m
 function keepQ(){keepP();['adet','kar'].forEach(k=>{const e=$('#q-'+k);if(e)qf[k]=e.value})}
 function keepM(){['tut','para','tar','not','vade'].forEach(k=>{const e=$('#m-'+k);if(e)mf[k]=e.value})}
 function keepA(){keepM();keepQ();['adet','birim','tar','vade','not','ode','yon'].forEach(k=>{const e=$('#a-'+k);if(e)af[k]=e.value});const u=$('#a-upd');if(u)af.upd=u.checked?1:0}
-function keepO(){keepA();keepQ();{const e=$('#wa-txt');if(e)wa.txt=e.value;const e2=$('#wt-txt');if(e2)wt.txt=e2.value;const e3=$('#wt-ted');if(e3)wt.tid=e3.value}['balis','tode','tvade'].forEach(k=>{const e=$('#o-'+k);if(e)of[k]=e.value});const nd=$('#o-notd');if(nd)of.notd=nd.checked?1:0;['adet','fiyat','tar','vade','ode','yon'].forEach(k=>{const e=$('#o-'+k);if(e)of[k]=e.value});
-  ['adet','fiyat','mal','tar','vade'].forEach(k=>{const e=$('#e-'+k);if(e)oe[k]=e.value})}
+function keepO(){keepA();keepQ();{const e=$('#wa-txt');if(e)wa.txt=e.value;const e2=$('#wt-txt');if(e2)wt.txt=e2.value;const e3=$('#wt-ted');if(e3)wt.tid=e3.value}['balis','tode','tvade','mal'].forEach(k=>{const e=$('#o-'+k);if(e)of[k]=e.value});const nd=$('#o-notd');if(nd)of.notd=nd.checked?1:0;['adet','fiyat','tar','vade','ode','yon'].forEach(k=>{const e=$('#o-'+k);if(e)of[k]=e.value});
+  ['adet','fiyat','mal','tar','vade','hv'].forEach(k=>{const e=$('#e-'+k);if(e)oe[k]=e.value})}
 function pkOpen(k){keepO();pk.open=pk.open===k?null:k;pk.q='';render()}
 function pkSet(k,id){keepO();pk[k]=id;pk.open=null;
   if(k==='au'){const u=S.urun.find(x=>x.id===id);if(u)af.birim=vl(u.alis)}
-  if(k==='eu'){const u=S.urun.find(x=>x.id===id);if(u)oe.mal=vl(Math.round(calc(u).mal*100)/100)}
+  if(k==='eu'){const u=S.urun.find(x=>x.id===id),o0=S.sip.find(x=>x.id===selS);if(u){const op=o0&&o0.opt?o0.opt:{seg:'s',kargolu:true,havale:true,yer:yerler()[0].ad};oe.mal=vl(Math.round(qcalc(u,{...op,adet:o0?o0.adet:1}).base*100)/100)}}
   render()}
 function pkAdd(k){const ad=pk.q.trim();if(!ad)return;keepO();const id=uid();S.kisi.push({id,ad,tel:'',tur:({ts:'t',ots:'t',mt:'t',mk:'k'})[k]||'m'});pk[k]=id;pk.open=null;pk.q='';save();render()}
 function pkQ(v){pk.q=v;pkList()}
@@ -244,7 +244,7 @@ function setQ(k,v){keepQ();qf[k]=v;render()}
 const tg=(on,lab,fn)=>`<button type="button" class="${on?'pri':''}" onclick="${fn}">${lab}</button>`;
 /* Fiyat: segmentte (maliyet [+kargo]) × (1+kademe kârı), havale dahilse ÷(1−havale%); Standart'ta mevcut net kâr formülü */
 function qcalc(u,q){const st=S.set,y=yerler().find(x=>x.ad===q.yer)||yerler()[0];
-  const kk=q.kk!=null?q.kk:u.kargo!=null?u.kargo:y.kargo,kargo=q.kargolu?(u.kg||0)*kk:0,base=u.alis+kargo,h=q.havale?st.havale:0,kg=(u.kg||0)*q.adet;
+  const kk=q.kk!=null?q.kk:u.kargo!=null?u.kargo:y.kargo,kargo=q.kargolu?(u.kg||0)*kk:0,base=q.baseOv!=null?q.baseOv:(q.alisOv!=null?q.alisOv:u.alis)+kargo,h=q.havale?st.havale:0,kg=(u.kg||0)*q.adet;
   let fiyat,tier,warn='';
   if(q.seg==='s'){const kr=q.karOv??(u.kar==null?st.kar:u.kar);fiyat=base/(1-(kr+h)/100);tier='Standart · net kâr %'+kr}
   else{const sg=segs()[q.seg],t=sg.t.slice().sort((a,b)=>a.min-b.min);let tt=t[0];t.forEach(x=>{if(kg>=x.min)tt=x});
@@ -387,16 +387,21 @@ function vAlisTab(){const t=S.kisi.find(x=>x.id===pk.ts&&x.tur==='t'),e=t?ekstre
 function vSat(){
   if(!S.urun.length)return '<div class="card"><p class="mut">Sipariş girmek için önce Ürünler sekmesinden ürün ekleyin.</p></div>';
   const mus=S.kisi.filter(k=>k.tur==='m');
-  const cu=curU(),cm=curM(),cc=calc(cu),ots=S.kisi.find(x=>x.id===(pk.ots||cu.ted)&&x.tur==='t');
-  const fy=Math.round(cc.fiyat*100)/100;
+  const cu=curU(),cm=curM(),ots=S.kisi.find(x=>x.id===(pk.ots||cu.ted)&&x.tur==='t'),oo=oOpt(),ys=yerler();
+  const cq=qcalc(cu,{...oo,adet:num(of.adet)||1,alisOv:num(of.balis),baseOv:num(of.mal)}),fy=isFinite(cq.fiyat)?Math.round(cq.fiyat*100)/100:0;
   const ek={};const kalanO=o=>{if(!kisi(o.kisi))return null;return (ek[o.kisi]||(ek[o.kisi]=ekstre(o.kisi))).kalan[o.id]};
   const rows=[...S.sip].sort((a,b)=>b.tarih.localeCompare(a.tarih)).map(o=>{const k=kp(o),c=kisi(o.kisi),kl=kalanO(o);
     return `<tr class="r" onclick="selSip('${o.id}')"><td>${esc(o.tarih)}<br><span class="mut">${esc(c?c.ad:(o.mus||'–'))} · ${esc(o.ad)} ×${o.adet}${o.ted&&kisi(o.ted)?' · tedarik: '+esc(kisi(o.ted).ad):''}${svBadge(o)}</span></td><td>${fm(o.adet*o.fiyat)}</td><td class="${kl>0.005?'bad':'ok'}">${kl==null?'–':kl>0.005?fm(kl):'ödendi'}</td><td class="${k>=0?'ok':'bad'}">${fm(k)}</td></tr>`}).join('');
   return `${waCard()}<div class="card" id="o-form"><h2>Yeni sipariş</h2><div class="grid">
 ${picker('mus','Müşteri',cm||{ad:'Müşteri seç…'})}
 ${picker('urun','Ürün',cu)}
+<div style="grid-column:1/-1"><label>Müşteri tipi</label><div>${tg(oo.seg==='s','Standart',"setO('seg','s')")}${tg(oo.seg==='f','Filamentçi',"setO('seg','f')")}${tg(oo.seg==='b','Baskıcı',"setO('seg','b')")}</div>
+<label style="margin-top:8px">Kargo</label><div>${tg(oo.kargolu,'Kargolu',"setO('kargolu',1)")}${tg(!oo.kargolu,'Kargosuz',"setO('kargolu',0)")}</div>
+<label style="margin-top:8px">Havale ücreti</label><div>${tg(oo.havale,'Havale dahil',"setO('havale',1)")}${tg(!oo.havale,'Havale hariç',"setO('havale',0)")}</div>
+${oo.kargolu&&ys.length>1?`<label style="margin-top:8px">Varış yeri</label><div>${ys.map((y,i)=>tg(y.ad===oo.yer,esc(y.ad),`setO('yi',${i})`)).join('')}</div>`:''}</div>
 <div><label>Adet</label><input id="o-adet" inputmode="decimal" oninput="oTot()" value="${esc(of.adet??'1')}"></div>
 <div><label>Birim fiyat (USD) — boşsa hesaplanan</label><input id="o-fiyat" inputmode="decimal" oninput="oTot()" placeholder="hesaplanan: ${esc(vl(fy))}" value="${esc(of.fiyat??'')}"></div>
+<div><label>Birim maliyet (USD) — boşsa alış + kargo</label><input id="o-mal" inputmode="decimal" oninput="oTot()" placeholder="hesaplanan: ${esc(vl(Math.round(cq.base*100)/100))}" value="${esc(of.mal??'')}"></div>
 <div><label>Tarih</label><input id="o-tar" type="date" value="${esc(of.tar||today())}"></div>
 <div><label>Vade (ödenmeyen kısım için)</label><input id="o-vade" type="date" value="${esc(of.vade||'')}"></div>
 <div><label>Alınan ödeme (USD)</label><input id="o-ode" inputmode="decimal" oninput="oTot()" value="${esc(of.ode??'')}"></div>
@@ -414,9 +419,9 @@ ${picker('ots','Tedarikçi',ots||{ad:'Tedarikçi seç…'})}
 }
 function saveO(){const u=curU(),m=curM(),adet=num(g('o-adet'));
   if(!u||!m||!adet){$('#om').textContent='Müşteri, ürün ve adet gerekli.';return}
-  const c=calc(u),id=uid(),fiyat=num(g('o-fiyat'))??c.fiyat,tarih=g('o-tar')||today();
+  const oo=oOpt(),c=oC(),id=uid(),fiyat=num(g('o-fiyat'))??c.fiyat,tarih=g('o-tar')||today();
   const ots=S.kisi.find(x=>x.id===(pk.ots||u.ted)&&x.tur==='t'),nd=$('#o-notd')&&$('#o-notd').checked,balis=num(g('o-balis'))??u.alis;
-  const so={id,tarih,kisi:m.id,ad:u.ad,adet,mal:c.mal-u.alis+balis,fiyat,hv:S.set.havale,vade:g('o-vade')||null};S.sip.push(so);
+  const dm=num(g('o-mal')),so={id,tarih,kisi:m.id,ad:u.ad,adet,mal:c.base,fiyat,hv:oo.havale?S.set.havale:0,vade:g('o-vade')||null,opt:{seg:oo.seg,kargolu:oo.kargolu,havale:oo.havale,yer:oo.yer,alis:balis,kargo:dm!=null?null:(oo.kargolu?c.kargo:0),direkt:dm!=null}};S.sip.push(so);
   if(ots&&!nd){const aid=uid();S.alis.push({id:aid,tarih,kisi:ots.id,tutar:Math.round(adet*balis*100)/100,vade:g('o-tvade')||null,not:'Sipariş: '+m.ad,adet,birim:balis,urun:u.id,ad:u.ad,sip:id});
     so.ted=ots.id;so.aid=aid;u.ted=ots.id;const tod=num(g('o-tode'))||0;
     if(tod>0)S.hr.push({id:uid(),tarih,kisi:ots.id,tutar:tod,yontem:'Havale',not:'Sipariş ile birlikte',ref:aid})}
@@ -424,13 +429,19 @@ function saveO(){const u=curU(),m=curM(),adet=num(g('o-adet'));
   if(ode>0)S.hr.push({id:uid(),tarih,kisi:m.id,tutar:ode,yontem:g('o-yon').trim()||'Havale',not:'Sipariş ile birlikte',ref:id});
   of={};pk.ots=null;pk.open=null;save();render()}
 /* Yeni sipariş formunda canlı özet: tutar, alınan ödeme, kalan */
-function oTot(){const e=$('#ot');if(!e)return;const u=curU(),adet=num(g('o-adet'))||0,fy=num(g('o-fiyat'));
-  const tut=adet*(fy??(u?calc(u).fiyat:0)),ode=num(g('o-ode'))||0,kal=tut-ode;
-  const ots=S.kisi.find(x=>x.id===(pk.ots||(u&&u.ted))&&x.tur==='t'),nd=$('#o-notd')&&$('#o-notd').checked;let ts='';
-  if(ots&&!nd&&u){const bal=num(g('o-balis'))??u.alis,tt=adet*bal,tod=num(g('o-tode'))||0;ts=' · Tedarikçi ('+ots.ad+') borcu '+fm(tt)+', ödenen '+fm(tod)+', kalan '+fm(tt-tod)}
-  e.textContent=(u?'Hesaplanan birim fiyat '+fm(calc(u).fiyat)+' · ':'')+'Sipariş tutarı '+fm(tut)+' · Alınan '+fm(ode)+' · '+(kal>0.005?'Kalan '+fm(kal):kal<-0.005?'Fazla ödeme '+fm(-kal):'Tamamı ödendi')+ts}
-function fillAll(){const u=curU(),adet=num(g('o-adet'))||0,fy=num(g('o-fiyat'));
-  const tut=adet*(fy??(u?calc(u).fiyat:0));const e=$('#o-ode');if(e)e.value=vl(Math.round(tut*100)/100);oTot()}
+const oOpt=()=>{const ys=yerler();return{seg:of.seg||'s',kargolu:of.kargolu!==0,havale:of.havale!==0,yer:(ys[of.yi||0]||ys[0]).ad}};
+function setO(k,v){keepO();of[k]=v;render()}
+function oC(){const u=curU();if(!u)return null;return qcalc(u,{...oOpt(),adet:num(g('o-adet'))||1,alisOv:num(g('o-balis')),baseOv:num(g('o-mal'))})}
+/* Yeni sipariş formunda canlı özet: maliyet kırılımı, tutar, alınan ödeme, kalan, kâr */
+function oTot(){const e=$('#ot');if(!e)return;const u=curU(),adet=num(g('o-adet'))||0,c=oC();if(!u||!c)return;
+  const op=oOpt(),fy=num(g('o-fiyat')),birim=fy??c.fiyat,tut=adet*birim,ode=num(g('o-ode'))||0,kal=tut-ode;
+  const hvP=op.havale?S.set.havale:0,hvT=tut*hvP/100,malT=adet*c.base,kar=tut-malT-hvT,dm=num(g('o-mal'));
+  const ots=S.kisi.find(x=>x.id===(pk.ots||u.ted)&&x.tur==='t'),nd=$('#o-notd')&&$('#o-notd').checked;let ts='';
+  if(ots&&!nd){const bal=num(g('o-balis'))??u.alis,tt=adet*bal,tod=num(g('o-tode'))||0;ts=' · Tedarikçi ('+ots.ad+') borcu '+fm(tt)+', ödenen '+fm(tod)+', kalan '+fm(tt-tod)}
+  const mt=dm!=null?'elle girilen maliyet':'alış '+fm(num(g('o-balis'))??u.alis)+(op.kargolu?' + kargo '+fm(c.kargo):' · kargosuz');
+  e.innerHTML=(fy==null?'Hesaplanan birim fiyat '+fm(c.fiyat)+' · ':'')+'Birim maliyet '+fm(c.base)+' ('+esc(mt)+') · Havale '+(op.havale?'%'+vl(hvP)+' = '+fm(hvT):'hariç')+'<br>Sipariş tutarı '+fm(tut)+' · Alınan '+fm(ode)+' · '+(kal>0.005?'Kalan '+fm(kal):kal<-0.005?'Fazla ödeme '+fm(-kal):'Tamamı ödendi')+' · <b class="'+(kar>=0?'ok':'bad')+'">Kâr '+fm(kar)+'</b>'+esc(ts)}
+function fillAll(){const c=oC(),adet=num(g('o-adet'))||0,fy=num(g('o-fiyat'));
+  const tut=adet*(fy??(c?c.fiyat:0));const e=$('#o-ode');if(e)e.value=vl(Math.round(tut*100)/100);oTot()}
 function delO(id){const o0=S.sip.find(o=>o.id===id);if(o0&&o0.aid){S.alis=S.alis.filter(a=>a.id!==o0.aid);S.hr=S.hr.filter(h=>h.ref!==o0.aid)}
   S.sip=S.sip.filter(o=>o.id!==id);S.hr=S.hr.filter(h=>h.ref!==id);selS=null;edS=false;save();render()}
 
@@ -445,7 +456,7 @@ function vSipDet(){const o=S.sip.find(x=>x.id===selS);if(!o){selS=null;return vS
   return `<div class="card"><button onclick="selS=null;render()">← Siparişler</button><button onclick="startE()">Siparişi düzenle</button><h2 style="margin-top:12px">${esc(o.ad)} ×${o.adet}</h2><p class="mut">${esc(c?c.ad:(o.mus||'–'))} · ${esc(o.tarih)}${o.vade?' · vade '+esc(o.vade):''}</p>
 <p class="mut" style="margin:0">Kalan bakiye</p><div class="big ${kal>0.005?'bad':'ok'}">${kal>0.005?fm(kal):'Ödendi'}</div>
 <p class="mut">Sipariş tutarı ${fm(tut)} · Bu siparişe girilen ödeme ${fm(ode)}${gen>0.005?' · Genel tahsilattan kapanan '+fm(gen):''}</p></div>
-${supCard(o,ode)}${tmBox()}<div class="card"><button onclick="waTeklifO('${o.id}')">Tedarikçiden teklif iste (WhatsApp)</button></div>${svCard(o)}${belgeCard(o)}<div class="card"><h2>Ödeme ekle</h2><div class="grid">
+${detCard(o)}${supCard(o,ode)}${tmBox()}<div class="card"><button onclick="waTeklifO('${o.id}')">Tedarikçiden teklif iste (WhatsApp)</button></div>${svCard(o)}${belgeCard(o)}<div class="card"><h2>Ödeme ekle</h2><div class="grid">
 <div><label>Tutar (USD)</label><input id="sp-tut" inputmode="decimal" value="${kal>0.005?esc(vl(Math.round(kal*100)/100)):''}"></div>
 <div><label>Tarih</label><input id="sp-tar" type="date" value="${today()}"></div>
 <div><label>Yöntem</label><input id="sp-yon" value="Havale"></div>
@@ -453,6 +464,13 @@ ${supCard(o,ode)}${tmBox()}<div class="card"><button onclick="waTeklifO('${o.id}
 <p id="spm" class="mut"></p><button class="pri" onclick="saveSP()">Ödemeyi kaydet</button></div>
 <div class="card tw"><h2>Bu siparişin ödemeleri</h2>${od.length?`<table><tr><th>Ödeme</th><th>Tutar</th><th></th></tr>${rows}</table>`:'<p class="mut">Henüz ödeme girilmedi.</p>'}
 <button class="del" style="margin-top:12px" onclick="delO('${o.id}')">Siparişi ve ödemelerini sil</button></div>`}
+function detCard(o){const op=o.opt,tut=o.adet*o.fiyat,hv=tut*o.hv/100,SG={s:'Standart',f:'Filamentçi',b:'Baskıcı'};
+  const sat=[['Birim maliyet',fm(o.mal)+(op&&!o.duz?(op.direkt?' (elle girilmiş)':' (alış '+fm(op.alis)+(op.kargolu?' + kargo '+fm(op.kargo):' · kargosuz')+')'):'')],
+    ['Kargo',o.duz?'elle düzenlendi':op?(op.kargolu?'Kargolu'+(op.yer?' · '+esc(op.yer):''):'Kargosuz'):'eski kayıt (maliyete kargo dahil sayıldı)'],
+    ['Havale',o.hv>0?'dahil · %'+vl(o.hv)+' = '+fm(hv):'hariç'],
+    ['Müşteri tipi',op&&op.seg?SG[op.seg]:'–'],
+    ['Kâr',fm(kp(o))]];
+  return `<div class="card"><h2>Sipariş detayı</h2>${sat.map(r=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0"><span class="mut" style="margin:0">${r[0]}</span><span>${r[1]}</span></div>`).join('')}<p class="mut" style="margin:8px 0 0">Maliyeti veya havaleyi değiştirmek için “Siparişi düzenle”.</p></div>`}
 function supCard(o,alinan){const a=o.aid?S.alis.find(x=>x.id===o.aid):null;if(!a)return '';const t=kisi(a.kisi);if(!t)return '';
   const kal=ekstre(a.kisi).kalan[a.id],od=a.tutar-kal,gecik=kal>0.005&&a.vade&&a.vade<today();
   return `<div class="card"><h2>Tedarikçi: ${esc(t.ad)}</h2><p class="mut">Alış ${fm(a.tutar)} (${a.adet} × ${fm(a.birim)})${a.vade?' · vade '+esc(a.vade):' · vade girilmemiş'}</p>
@@ -649,7 +667,7 @@ ${q.durum==='bek'?`<button class="pri" onclick="qKabul('${q.id}')">Kabul → sip
 function qDurum(id,d){const q=(S.tk||[]).find(x=>x.id===id);if(!q)return;q.durum=d;save();render()}
 function tkSil(id){S.tk=(S.tk||[]).filter(x=>x.id!==id);save();render()}
 function qKabul(id){const q=(S.tk||[]).find(x=>x.id===id),m=q&&kisi(q.kisi);if(!q||!m)return;const ids=[];let atl=0;
-  q.kal.forEach(it=>{const u=S.urun.find(x=>x.id===it.uid);if(!u){atl++;return}const sid=uid(),c=calc(u),so={id:sid,tarih:today(),kisi:m.id,ad:u.ad,adet:it.adet,mal:c.mal,fiyat:it.fiyat,hv:S.set.havale,vade:null,tk:q.id};S.sip.push(so);ids.push(sid);
+  q.kal.forEach(it=>{const u=S.urun.find(x=>x.id===it.uid);if(!u){atl++;return}const sid=uid(),op=q.opt||{seg:'s',kargolu:true,havale:true,yer:yerler()[0].ad},c=qcalc(u,{...op,adet:it.adet}),so={id:sid,tarih:today(),kisi:m.id,ad:u.ad,adet:it.adet,mal:c.base,fiyat:it.fiyat,hv:op.havale?S.set.havale:0,vade:null,tk:q.id,opt:{seg:op.seg,kargolu:op.kargolu,havale:op.havale,yer:op.yer,alis:u.alis,kargo:op.kargolu?c.kargo:0}};S.sip.push(so);ids.push(sid);
     const t=u.ted&&kisi(u.ted);if(t){const aid=uid();S.alis.push({id:aid,tarih:today(),kisi:t.id,tutar:Math.round(it.adet*u.alis*100)/100,vade:null,not:'Sipariş: '+m.ad,adet:it.adet,birim:u.alis,urun:u.id,ad:u.ad,sip:sid});so.ted=t.id;so.aid=aid}});
   q.durum='sip';q.sip=ids;save();render();const e=$('#tk-m');if(e)e.textContent=ids.length+' sipariş oluşturuldu'+(atl?', '+atl+' ürün bulunamadı (silinmiş)':'')+'. Tedarikçisi kayıtlı ürünlerde tedarikçiye borç da yazıldı.'}
 function tkMsg(id){const q=(S.tk||[]).find(x=>x.id===id),c=q&&kisi(q.kisi);if(!q)return;
@@ -728,7 +746,7 @@ function vadeAc2(src,id){ve={src,id};tab='risk';render();window.scrollTo(0,0)}
 const r4=x=>vl(Math.round(x*10000)/10000);
 function startE(){const o=S.sip.find(x=>x.id===selS);if(!o)return;
   const u=S.urun.find(x=>x.ad===o.ad);pk.eu=u?u.id:null;pk.em=o.kisi||null;pk.open=null;
-  oe={adet:vl(o.adet),fiyat:r4(o.fiyat),mal:r4(o.mal),tar:o.tarih,vade:o.vade||''};edS=true;render();window.scrollTo(0,0)}
+  oe={adet:vl(o.adet),fiyat:r4(o.fiyat),mal:r4(o.mal),hv:vl(o.hv),tar:o.tarih,vade:o.vade||''};edS=true;render();window.scrollTo(0,0)}
 function vSipEdit(o){
   const cm=S.kisi.find(x=>x.id===pk.em)||{ad:kisi(o.kisi)?kisi(o.kisi).ad:(o.mus||'–')},cu=S.urun.find(x=>x.id===pk.eu)||{ad:o.ad};
   return `<div class="card"><button onclick="edS=false;pk.open=null;render()">← Vazgeç</button><h2 style="margin-top:12px">Siparişi düzenle</h2><div class="grid">
@@ -737,15 +755,17 @@ ${picker('eu','Ürün',cu)}
 <div><label>Adet</label><input id="e-adet" inputmode="decimal" value="${esc(oe.adet)}"></div>
 <div><label>Birim fiyat (USD)</label><input id="e-fiyat" inputmode="decimal" value="${esc(oe.fiyat)}"></div>
 <div><label>Birim maliyet (USD)</label><input id="e-mal" inputmode="decimal" value="${esc(oe.mal)}"></div>
+<div><label>Havale kesintisi (%) — hariçse 0</label><input id="e-hv" inputmode="decimal" value="${esc(oe.hv)}"></div>
 <div><label>Tarih</label><input id="e-tar" type="date" value="${esc(oe.tar)}"></div>
 <div><label>Vade</label><input id="e-vade" type="date" value="${esc(oe.vade)}"></div></div>
 <p class="mut">Ürünü değiştirirseniz birim maliyet yeni ürünün maliyetiyle yenilenir, birim fiyat sizde kalır. Müşteriyi değiştirirseniz bu siparişe girilmiş ödemeler de yeni müşteriye geçer.</p>
 <p id="se" class="mut"></p><button class="pri" onclick="saveE()">Değişiklikleri kaydet</button></div>`}
 function saveE(){const o=S.sip.find(x=>x.id===selS);if(!o)return;
-  const adet=num(g('e-adet')),fiyat=num(g('e-fiyat')),mal=num(g('e-mal'));
-  if(!adet||adet<=0||fiyat==null||mal==null){$('#se').textContent='Adet, birim fiyat ve birim maliyet gerekli.';return}
+  const adet=num(g('e-adet')),fiyat=num(g('e-fiyat')),mal=num(g('e-mal')),hv=num(g('e-hv'));
+  if(!adet||adet<=0||fiyat==null||mal==null||hv==null||hv<0){$('#se').textContent='Adet, birim fiyat ve birim maliyet gerekli.';return}
   const u=S.urun.find(x=>x.id===pk.eu),m=S.kisi.find(x=>x.id===pk.em);
-  o.adet=adet;o.fiyat=fiyat;o.mal=mal;o.tarih=g('e-tar')||o.tarih;o.vade=g('e-vade')||null;
+  if(Math.abs(mal-o.mal)>1e-6||Math.abs(hv-o.hv)>1e-6)o.duz=1;
+  o.adet=adet;o.fiyat=fiyat;o.mal=mal;o.hv=hv;o.tarih=g('e-tar')||o.tarih;o.vade=g('e-vade')||null;
   if(u)o.ad=u.ad;
   if(o.aid){const a=S.alis.find(x=>x.id===o.aid);if(a){a.adet=adet;a.tutar=Math.round(adet*a.birim*100)/100;if(u){a.urun=u.id;a.ad=u.ad}}}
   if(m&&m.id!==o.kisi){S.hr.forEach(h=>{if(h.ref===o.id)h.kisi=m.id});o.kisi=m.id}
