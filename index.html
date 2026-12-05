@@ -10,8 +10,61 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>
 /* Bağımsız çalışma: Claude dışında sayfa kendi başına çalışır. Dosya indirme var, bulut eşitleme ve Claude ile okuma yok. */
-if(!window.claude){window.claude={use:async n=>{if(n!=='downloads')return null;
+if(!window.claude){window.claude={__shim:true,use:async n=>{if(n==='db')return(window.driveSync&&window.driveSync.ready)?window.driveSync.db:null;if(n!=='downloads')return null;
   return{save:async({filename,data})=>{const b=new Blob([data],{type:/\.pdf$/i.test(filename)?'application/pdf':'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}}}}
+
+/* ---- Google Drive eşitleme (yalnız bu uygulamanın gizli appData alanı; Drive'daki diğer dosyalara erişmez) ---- */
+(function(){
+if(!(window.claude&&window.claude.__shim))return;
+const CID='884157685226-o9rsa71sufml4hmr1bab2els5aj4ugno.apps.googleusercontent.com',SC='https://www.googleapis.com/auth/drive.appdata',FN='tezgah-veri.json',LK='tezgah-drive';
+let tok=null,tokExp=0,tc=null,fid=null,remote={docs:{}},subs={},poll=null,up=Promise.resolve(),upT=null,dirty={};
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>(o[y]=x[y],o),{}):x);
+const loadGis=()=>new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej({code:'gis'});document.head.appendChild(s)});
+async function token(interactive){
+  if(tok&&Date.now()<tokExp-60000)return tok;
+  await loadGis();
+  return new Promise((res,rej)=>{
+    if(!tc)tc=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SC,callback:()=>{}});
+    tc.callback=r=>{if(r&&r.access_token){tok=r.access_token;tokExp=Date.now()+(r.expires_in||3600)*1000;try{localStorage.setItem(LK,'1')}catch(e){}res(tok)}else rej({code:'auth'})};
+    tc.error_callback=()=>rej({code:'auth'});
+    try{tc.requestAccessToken({prompt:interactive?'':'none'})}catch(e){rej({code:'auth'})}
+    setTimeout(()=>rej({code:'timeout'}),interactive?120000:8000)})}
+async function api(url,opt,retry){
+  const t=await token(false).catch(()=>token(true));
+  const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+t},(opt&&opt.headers)||{})}));
+  if(r.status===401&&!retry){tok=null;return api(url,opt,true)}
+  if(!r.ok)throw{code:'http'+r.status};return r}
+async function findFile(){if(fid)return fid;
+  const r=await api('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q='+encodeURIComponent("name='"+FN+"'")+'&fields=files(id)');
+  const j=await r.json();if(j.files&&j.files[0])fid=j.files[0].id;return fid}
+async function fetchRemote(){const id=await findFile();if(!id)return null;
+  const r=await api('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media');const j=await r.json();return j&&j.docs?j:{docs:{}}}
+async function putRemote(obj){const body=JSON.stringify(obj);
+  if(!await findFile()){
+    const b='tzg'+Date.now(),meta=JSON.stringify({name:FN,parents:['appDataFolder']});
+    const r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--'});
+    fid=(await r.json()).id}
+  else await api('https://www.googleapis.com/upload/drive/v3/files/'+fid+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body})}
+function snapOf(k){const d=remote.docs[k];return{exists:d!==undefined,data:()=>JSON.parse(JSON.stringify(d))}}
+function flush(){clearTimeout(upT);upT=setTimeout(()=>{up=up.then(async()=>{
+  const keys=Object.keys(dirty);if(!keys.length)return;const mine=dirty;dirty={};
+  try{const cur=(await fetchRemote())||{docs:{}};keys.forEach(k=>{cur.docs[k]=mine[k]});cur.t=Date.now();await putRemote(cur);remote=cur}
+  catch(e){Object.assign(dirty,mine);flush.err=e;(subs.__err||[]).forEach(f=>f(e))}})},400)}
+function doc(path){const k=path.split('/')[1];return{
+  async get(){return snapOf(k)},
+  async set(d){const c=JSON.parse(JSON.stringify(d));remote.docs[k]=c;dirty[k]=c;flush()},
+  onSnapshot(ok,err){(subs[k]=subs[k]||[]).push(ok);if(err)(subs.__err=subs.__err||[]).push(err);startPoll();return()=>{}}}}
+function startPoll(){if(poll)return;const tick=async()=>{if(document.hidden||Object.keys(dirty).length)return;
+  try{const cur=await fetchRemote();if(!cur)return;
+    Object.keys(cur.docs).forEach(k=>{if(canon(cur.docs[k])!==canon(remote.docs[k])){remote.docs[k]=cur.docs[k];(subs[k]||[]).forEach(f=>f(snapOf(k)))}})}catch(e){}};
+  poll=setInterval(tick,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})}
+const dbObj={doc};
+window.driveSync={
+  want:()=>{try{return localStorage.getItem(LK)==='1'}catch(e){return false}},
+  ready:false,
+  async connect(interactive){await token(interactive);const cur=await fetchRemote();remote=cur||{docs:{}};this.ready=true;this.db=dbObj;return dbObj},
+  off(){try{localStorage.removeItem(LK)}catch(e){}}};
+})();
 </script>
 <title>Tezgâh</title>
 <style>
@@ -1022,7 +1075,11 @@ const pristine=()=>!S.sip.length&&!S.kisi.length&&!S.hr.length&&!S.alis.length&&
 function renderSync(){const e=$('#sy');if(!e)return;
   if(syncSt==='conflict'){e.innerHTML=`<div class="card"><h2>Bu cihazdaki veri ile buluttaki veri farklı</h2><p class="mut">Hangisi kullanılsın? Seçmediğiniz taraf kaybolur. Emin değilseniz önce Rapor sekmesinden bu cihazın yedeğini indirin.</p><button class="pri" onclick="pickCloud()">Buluttakini kullan</button><button onclick="pickLocal()">Bu cihazdakini kullan</button></div>`;return}
   const t={local:'Eşitleme kapalı: veriler yalnızca bu tarayıcıda.',wait:'Bulut kontrol ediliyor…',cloud:'Bulutla eşitleniyor. '+syncNote,error:syncNote}[syncSt]||'';
-  e.innerHTML=`<p class="mut" style="margin:-6px 0 10px;font-size:12px">${esc(t)}</p>`}
+  const dr=window.driveSync&&(syncSt==='local'||syncSt==='error');
+  e.innerHTML=`<p class="mut" style="margin:-6px 0 10px;font-size:12px">${esc(t)}${dr?` <button onclick="driveConnect()" style="font-size:12px;padding:3px 10px">${syncSt==='error'?'Yeniden bağla':'Google Drive ile eşitle'}</button>`:''}</p>`}
+async function driveConnect(){syncSt='wait';syncNote='';renderSync();
+  try{await window.driveSync.connect(true);await initSync()}
+  catch(e){syncSt='error';syncNote='Google Drive bağlanamadı ('+((e&&e.code)||'hata')+').';renderSync()}}
 function softRender(){const a=document.activeElement;
   if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))a.addEventListener('blur',()=>{keepO();render()},{once:true});else{keepO();render()}}
 function push(){if(!DB||!syncOn)return;clearTimeout(pt);pt=setTimeout(doPush,300)}
@@ -1052,6 +1109,7 @@ function pickCloud(){const c=cloudSnap;DOCS.forEach(k=>{if(c[k]){synced[k]=canon
 function pickLocal(){DOCS.forEach(k=>{if(cloudSnap[k])synced[k]=canon(cloudSnap[k])});cloudSnap=null;syncOn=true;subscribe();syncSt='cloud';syncNote='Bu cihazdaki veri buluta yükleniyor.';renderSync();push()}
 
 render();
-renderSync();initSync();
+renderSync();
+(async()=>{if(window.driveSync&&window.driveSync.want()){try{await window.driveSync.connect(false)}catch(e){}}initSync()})();
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body></html>
