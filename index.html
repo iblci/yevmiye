@@ -160,8 +160,9 @@ const kp=o=>o.adet*(o.fiyat-o.mal-o.fiyat*o.hv/100);
    Ödemeler en eski kalemden başlayarak kapatılır; vadesi geçen kısım "gecikmiş" sayılır. */
 function ekstre(id){const k=kisi(id),m=k.tur==='m';
   const ev=(m?S.sip.filter(o=>o.kisi===id).map(o=>({id:o.id,t:o.tarih,tut:o.adet*o.fiyat,vade:o.vade,ac:o.ad+' ×'+o.adet,src:'sip'}))
-    :k.tur==='k'?S.bor.filter(b=>b.kisi===id).map(b=>({id:b.id,t:b.tarih,tut:b.tutar,vade:b.vade,ac:'Borç alındı'+(orjT(b)?' · '+orjT(b):'')+(b.not?' · '+b.not:''),src:'bor'}))
-    :S.alis.filter(a=>a.kisi===id).map(a=>({id:a.id,t:a.tarih,tut:a.tutar,vade:a.vade,ac:a.ad?a.ad+' ×'+a.adet+(a.not?' · '+a.not:''):(a.not||'Alış'),src:'alis',adet:a.adet,birim:a.birim,urun:a.urun})));
+    :k.tur==='k'?S.bor.filter(b=>b.kisi===id).map(b=>({id:b.id,t:b.tarih,tut:b.tutar,vade:b.vade,tak:b.tak,hat:b.hat,ac:'Borç alındı'+(orjT(b)?' · '+orjT(b):'')+(b.not?' · '+b.not:''),src:'bor'}))
+    :S.alis.filter(a=>a.kisi===id).map(a=>({id:a.id,t:a.tarih,tut:a.tutar,vade:a.vade,tak:a.tak,hat:a.hat,ac:a.ad?a.ad+' ×'+a.adet+(a.not?' · '+a.not:''):(a.not||'Alış'),src:'alis',adet:a.adet,birim:a.birim,urun:a.urun})));
+  ev.forEach(x=>{if(x.tak&&x.tak.length)x.ac+=' · '+x.tak.length+' taksit'});
   const od=S.hr.filter(h=>h.kisi===id);
   const topl=ev.reduce((s,e)=>s+e.tut,0),ode=od.reduce((s,h)=>s+h.tutar,0);
   /* Önce kaleme özel (ref'li) ödemeler düşülür; kalan genel ödemeler en eski açık kalemden kapatır. */
@@ -169,7 +170,7 @@ function ekstre(id){const k=kisi(id),m=k.tur==='m';
   od.forEach(h=>{if(h.ref&&ids.has(h.ref))dr[h.ref]=(dr[h.ref]||0)+h.tutar});
   let pool=od.filter(h=>!(h.ref&&ids.has(h.ref))).reduce((s,h)=>s+h.tutar,0),gec=0;const kalan={};
   ev.forEach(e=>{const d=dr[e.id]||0;kalan[e.id]=e.tut-Math.min(d,e.tut);pool+=Math.max(0,d-e.tut)});
-  [...ev].sort((a,b)=>a.t.localeCompare(b.t)).forEach(e=>{const p=Math.min(pool,kalan[e.id]);pool-=p;kalan[e.id]-=p;if(kalan[e.id]>0.005&&e.vade&&e.vade<today())gec+=kalan[e.id]});
+  [...ev].sort((a,b)=>a.t.localeCompare(b.t)).forEach(e=>{const p=Math.min(pool,kalan[e.id]);pool-=p;kalan[e.id]-=p;gec+=gecOf(e,kalan[e.id])});
   return{ev,od,topl,ode,bak:topl-ode,gec,m,kalan}}
 
 function go(t){tab=t;er=null;mh=false;ve=null;edit=null;sel=null;selS=null;edS=false;pk.open=null;render();window.scrollTo(0,0)}
@@ -192,9 +193,9 @@ const curM=()=>{const m=S.kisi.filter(k=>k.tur==='m');return m.find(x=>x.id===pk
 function keepP(){const m={baslik:'pf-baslik',musteri:'pf-musteri'};Object.keys(m).forEach(k=>{const e=$('#'+m[k]);if(e)pf[k]=e.value});const b=$('#pf-bit');if(b)pf.bit=b.checked?1:0}
 function keepQ(){keepP();['adet','kar'].forEach(k=>{const e=$('#q-'+k);if(e)qf[k]=e.value})}
 function keepM(){['tut','para','tar','not','vade'].forEach(k=>{const e=$('#m-'+k);if(e)mf[k]=e.value})}
-function keepA(){keepM();keepQ();['adet','birim','tar','vade','not','ode','yon'].forEach(k=>{const e=$('#a-'+k);if(e)af[k]=e.value});const u=$('#a-upd');if(u)af.upd=u.checked?1:0}
+function keepA(){keepM();keepQ();['adet','birim','tar','vade','not','ode','yon','tn','t1','ta','th'].forEach(k=>{const e=$('#a-'+k);if(e)af[k]=e.value});const u=$('#a-upd');if(u)af.upd=u.checked?1:0}
 function keepO(){keepA();keepQ();{const e=$('#wa-txt');if(e)wa.txt=e.value;const e2=$('#wt-txt');if(e2)wt.txt=e2.value;const e3=$('#wt-ted');if(e3)wt.tid=e3.value}['balis','tode','tvade','mal'].forEach(k=>{const e=$('#o-'+k);if(e)of[k]=e.value});const nd=$('#o-notd');if(nd)of.notd=nd.checked?1:0;['adet','fiyat','tar','vade','ode','yon'].forEach(k=>{const e=$('#o-'+k);if(e)of[k]=e.value});
-  ['adet','fiyat','mal','tar','vade','hv'].forEach(k=>{const e=$('#e-'+k);if(e)oe[k]=e.value});const yf=$('#e-yfy');if(yf)oe.yfy=yf.checked?1:0;['birim','ode','vade','yon','tar'].forEach(k=>{const e=$('#sa-'+k);if(e)sa[k]=e.value})}
+  ['adet','fiyat','mal','tar','vade','hv'].forEach(k=>{const e=$('#e-'+k);if(e)oe[k]=e.value});const yf=$('#e-yfy');if(yf)oe.yfy=yf.checked?1:0;['birim','ode','vade','yon','tar','tn','t1','ta','th'].forEach(k=>{const e=$('#sa-'+k);if(e)sa[k]=e.value})}
 function pkOpen(k){keepO();pk.open=pk.open===k?null:k;pk.q='';render()}
 function pkSet(k,id){keepO();pk[k]=id;pk.open=null;
   if(k==='au'){const u=S.urun.find(x=>x.id===id);if(u)af.birim=vl(u.alis)}
@@ -831,8 +832,9 @@ function erCard(){const r=erRec();if(!r){er=null;return ''}
   else if(t==='bor'){h='Borcu düzenle';f=`${erMoney(r)}<div><label>Tarih</label><input id="er-tar" type="date" value="${esc(r.tarih)}"></div><div><label>Vade</label><input id="er-vade" type="date" value="${esc(r.vade||'')}"></div><div><label>Not</label><input id="er-not" value="${esc(r.not||'')}"></div>`}
   else if(t==='alis'){h='Alışı düzenle';f=`<div><label>Adet</label><input id="er-adet" inputmode="decimal" value="${esc(vl(r.adet))}"></div><div><label>Birim alış (USD)</label><input id="er-birim" inputmode="decimal" value="${esc(vl(r.birim))}"></div><div><label>Tarih</label><input id="er-tar" type="date" value="${esc(r.tarih)}"></div><div><label>Vade</label><input id="er-vade" type="date" value="${esc(r.vade||'')}"></div><div style="grid-column:1/-1"><label>Ürün / not${r.ad?' (ürün: '+esc(r.ad)+')':''}</label><input id="er-not" value="${esc(r.not||'')}"></div>`}
   else if(t==='gg'){h='Gelir-gider kaydını düzenle';f=`${r.mh?'':`<div><label>Tür</label><select id="er-tur"><option value="gid"${r.tur==='gid'?' selected':''}>Gider</option><option value="gel"${r.tur==='gel'?' selected':''}>Gelir</option></select></div>`}<div><label>Kapsam</label><select id="er-kap"><option value="">İşletme</option><option value="s"${r.kap==='s'?' selected':''}>Şahsi</option></select></div><div><label>Kategori</label><input id="er-kat" value="${esc(r.kat||'')}"></div>${erMoney(r)}<div><label>Tarih</label><input id="er-tar" type="date" value="${esc(r.tarih)}"></div><div><label>Not</label><input id="er-not" value="${esc(r.not||'')}"></div>`}
-  return `<div class="card">${top}<h2 style="margin-top:12px">${h}</h2><div class="grid">${f}</div><p id="er-m" class="mut"></p><button class="pri" onclick="erSave()">Değişiklikleri kaydet</button></div>`}
+  return `<div class="card">${top}<h2 style="margin-top:12px">${h}</h2><div class="grid">${f}</div>${t==='alis'||t==='bor'?takEd(r):''}<p id="er-m" class="mut"></p><button class="pri" onclick="erSave()">Değişiklikleri kaydet</button></div>`}
 function erSave(){const r=erRec();if(!r)return;const t=er.src,say=x=>{const m=$('#er-m');if(m)m.textContent=x};
+  if(t==='alis'||t==='bor'){const n=parseInt(g('er-tn'));if(n>=2){if(n>60){say('Taksit sayısı en fazla 60.');return}if(!g('er-t1')){say('İlk taksit tarihi gerekli.');return}}}
   if(t==='kisi'){const ad=g('er-ad').trim();if(!ad){say('Ad gerekli.');return}r.ad=ad;r.tel=g('er-tel').trim()}
   else if(t==='alis'){const adet=num(g('er-adet')),b=num(g('er-birim'));if(!adet||adet<=0||b==null||b<=0){say('Adet ve birim alış fiyatı gerekli.');return}
     r.adet=adet;r.birim=b;r.tutar=Math.round(adet*b*100)/100;r.tarih=g('er-tar')||r.tarih;r.vade=g('er-vade')||null;r.not=g('er-not').trim()}
@@ -842,6 +844,7 @@ function erSave(){const r=erRec();if(!r)return;const t=er.src,say=x=>{const m=$(
     if(t==='bor')r.vade=g('er-vade')||null;
     if(t==='gg'){if(!r.mh)r.tur=g('er-tur');r.kat=g('er-kat').trim()||'Diğer';if(g('er-kap')==='s')r.kap='s';else delete r.kap;
       if(r.mh){const b=S.bor.find(x=>x.mh===r.mh);if(b){erApply(b,c);b.tarih=r.tarih;b.not='Harcama: '+r.kat+(r.not?' · '+r.not:'')}}}}
+  if(t==='alis'||t==='bor')erTak(r);
   er=null;save();render()}
 /* ---------- Arama: sade (tek kutu) ve detaylı ---------- */
 let qs={q:'',adv:0,tur:'',kisi:'',d1:'',d2:'',t1:'',t2:'',acik:0,gec:0},ARR=[];
@@ -897,6 +900,39 @@ function araOpen(i){const r=ARR[i];if(!r)return;er=null;mh=false;oz=false;
   if(r.k==='gg'){tab='gg';selS=null;sel=null;editR('gg',r.id);return}
   if(r.k==='urun'){tab='urun';selS=null;sel=null;edit=r.id;render();window.scrollTo(0,0);return}
   const k=kisi(r.kisi||r.id);if(!k)return;tab='cari';ct=k.tur;selS=null;selK(k.id);if(r.k!=='kisi')editR(r.k,r.id)}
+/* ---------- Taksit planı (tedarikçi alışı / borç) ---------- */
+const isoOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function addStep(iso,k,ar){const d=new Date(iso+'T00:00:00');if(ar==='7'||ar==='15'){d.setDate(d.getDate()+k*(+ar));return isoOf(d)}
+  const y=d.getFullYear(),m=d.getMonth()+k,last=new Date(y,m+1,0).getDate();return isoOf(new Date(y,m,Math.min(d.getDate(),last)))}
+function mkTak(tot,n,ilk,ar){const base=Math.floor(tot/n*100)/100,out=[];for(let i=0;i<n;i++)out.push({t:addStep(ilk,i,ar),tut:i===n-1?Math.round((tot-base*(n-1))*100)/100:base});return out}
+function takRows(x,kal){const tk=(x.tak||[]).slice().sort((a,b)=>a.t.localeCompare(b.t)),sum=tk.reduce((s,q)=>s+q.tut,0),off=Math.max(0,x.tut-sum);let paid=Math.max(0,(x.tut-kal)-off);
+  const rows=tk.map((q,i)=>{const p=Math.min(paid,q.tut);paid-=p;return{i:i+1,t:q.t,tut:q.tut,u:Math.round((q.tut-p)*100)/100}});
+  const df=kal-rows.reduce((s,q)=>s+q.u,0);if(rows.length&&Math.abs(df)>0.005){const l=rows[rows.length-1];l.u=Math.max(0,Math.round((l.u+df)*100)/100)}return rows}
+const gecOf=(e,kal)=>{if(!(kal>0.005))return 0;if(e.tak&&e.tak.length)return takRows(e,kal).filter(q=>q.t<today()).reduce((s,q)=>s+q.u,0);return e.vade&&e.vade<today()?kal:0};
+const takFields=(p,st)=>`<div style="grid-column:1/-1"><h2 style="margin:10px 0 0">Taksitlendirme (isteğe bağlı)</h2><p class="mut" style="margin:2px 0 0">Ödeme vadeli ve taksitli olacaksa taksit sayısını ve ilk tarihi girin. Kalan tutar eşit bölünür, her taksit hatırlatmaya girer.</p></div>
+<div><label>Taksit sayısı</label><input id="${p}-tn" inputmode="numeric" value="${esc(st.tn??'')}"></div>
+<div><label>İlk taksit tarihi</label><input id="${p}-t1" type="date" value="${esc(st.t1??'')}"></div>
+<div><label>Aralık</label><select id="${p}-ta">${[['m','Aylık'],['15','15 günde bir'],['7','Haftalık']].map(([v,l])=>`<option value="${v}"${(st.ta||'m')===v?' selected':''}>${l}</option>`).join('')}</select></div>
+<div><label>Hatırlatma (kaç gün önce)</label><input id="${p}-th" inputmode="numeric" placeholder="3" value="${esc(st.th??'')}"></div>`;
+function takRead(p,tot){const n=parseInt(g(p+'-tn'));if(!(n>=2))return null;if(n>60)return{err:'Taksit sayısı en fazla 60.'};const t1=g(p+'-t1');if(!t1)return{err:'İlk taksit tarihi gerekli.'};if(!(tot>0.005))return{err:'Taksitlendirilecek tutar yok.'};
+  return{tak:mkTak(Math.round(tot*100)/100,n,t1,g(p+'-ta')||'m'),hat:num(g(p+'-th'))}}
+function takEd(r){const e=ekstre(r.kisi),x=e.ev.find(v=>v.id===r.id),kal=e.kalan[r.id],rows=r.tak&&r.tak.length&&x?takRows(x,kal):[];
+  const lst=rows.length?`<p class="mut" style="margin:6px 0">${r.tak.length} taksit${r.hat!=null?' · '+r.hat+' gün önce hatırlatılır':' · 3 gün önce hatırlatılır'}</p><table>${rows.map(q=>`<tr><td>${q.i}. ${trD(q.t)}</td><td>${fm(q.tut)}</td><td class="${q.u>0.005?(q.t<today()?'bad':''):'ok'}">${q.u>0.005?(q.t<today()?'gecikmiş':'açık'):'ödendi'}</td></tr>`).join('')}</table>`:'';
+  return `<h2 style="margin:12px 0 6px">Taksit planı</h2>${lst}<div class="grid" style="margin-top:8px"><div><label>${r.tak?'Planı yeniden kur: taksit sayısı':'Taksit sayısı'} (kalan tutar bölünür)</label><input id="er-tn" inputmode="numeric"></div><div><label>İlk taksit tarihi</label><input id="er-t1" type="date"></div><div><label>Aralık</label><select id="er-ta"><option value="m">Aylık</option><option value="15">15 günde bir</option><option value="7">Haftalık</option></select></div><div><label>Hatırlatma (kaç gün önce)</label><input id="er-th" inputmode="numeric" placeholder="3" value="${esc(r.hat??'')}"></div></div>${r.tak?`<label class="chk"><input type="checkbox" id="er-tkd"> Taksit planını kaldır</label><button type="button" onclick="icsIndir('${er.src}','${r.id}')">Takvime ekle (.ics)</button>`:''}`}
+function erTak(r){const d=$('#er-tkd');if(d&&d.checked){delete r.tak;delete r.hat;return}
+  const n=parseInt(g('er-tn')),th=num(g('er-th'));
+  if(n>=2){const kal=ekstre(r.kisi).kalan[r.id];if(kal>0.005){const tk=takRead('er',kal);if(tk&&!tk.err){r.tak=tk.tak;r.vade=tk.tak[tk.tak.length-1].t;if(tk.hat!=null)r.hat=tk.hat;else delete r.hat}}}
+  else if(r.tak){if(th==null)delete r.hat;else r.hat=th}}
+async function icsIndir(src,id){const r=(({alis:S.alis,bor:S.bor})[src]||[]).find(x=>x.id===id);if(!r||!r.tak)return;
+  const k=kisi(r.kisi),e=ekstre(r.kisi),x=e.ev.find(v=>v.id===id),rows=takRows(x,e.kalan[id]).filter(q=>q.u>0.005),m=$('#er-m'),lead=r.hat!=null?r.hat:3;
+  const say=t=>{if(m)m.textContent=t};if(!rows.length){say('Ödenmemiş taksit yok.');return}
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',e2=t=>String(t).replace(/[\;,]/g,c=>'\\'+c).replace(/\n/g,'\\n'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tezgah//TR','CALSCALE:GREGORIAN'];
+  rows.forEach(q=>{const dn=new Date(q.t+'T00:00:00');dn.setDate(dn.getDate()+1);
+    L.push('BEGIN:VEVENT','UID:'+r.id+'-'+q.i+'@tezgah','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+q.t.replace(/-/g,''),'DTEND;VALUE=DATE:'+isoOf(dn).replace(/-/g,''),'SUMMARY:'+e2('Taksit '+q.i+'/'+r.tak.length+': '+(k?k.ad:'')+' · '+fm(q.u)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e2('Taksit ödemesi yaklaşıyor'),'TRIGGER:'+(lead>0?'-P'+lead+'D':'PT0S'),'END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR');const fn=('Taksitler-'+(k?k.ad:'odeme')+'.ics').replace(/[^\wÇĞİÖŞÜçğıöşü.-]+/g,'-');
+  try{const d=await claude.use('downloads');if(!d){say('Bu ekranda dosya indirme kapalı. Programı kendi sayfasında açın.');return}
+    await d.save({filename:fn,data:new TextEncoder().encode(L.join('\r\n'))});say('Takvim dosyası hazır: '+fn+' (açınca takvime eklenir)')}
+  catch(e){say(e&&e.code==='declined'?'İndirme iptal edildi.':'Dosya indirilemedi.')}}
 function openRec(src,id){const r=(({hr:S.hr,alis:S.alis,bor:S.bor})[src]||[]).find(x=>x.id===id);if(!r)return;const k=kisi(r.kisi);if(!k)return;
   er=null;mh=false;oz=false;tab='cari';ct=k.tur;selS=null;selK(k.id);editR(src,id)}
 function erOrd(o){if(!er||(er.src!=='hr'&&er.src!=='alis'))return false;const r=erRec();return !!r&&(er.src==='hr'?r.ref===o.id:r.id===o.aid)}
@@ -908,12 +944,13 @@ ${picker('sts','Tedarikçi',t||{ad:'Tedarikçi seç…'})}
 <div><label>Tedarikçiye ödenen (USD)</label><input id="sa-ode" inputmode="decimal" value="${esc(sa.ode??'')}"></div>
 <div><label>Tarih</label><input id="sa-tar" type="date" value="${esc(sa.tar||o.tarih)}"></div>
 <div><label>Vade (kalan için)</label><input id="sa-vade" type="date" value="${esc(sa.vade??'')}"></div>
-<div><label>Yöntem</label><input id="sa-yon" value="${esc(sa.yon??'Havale')}"></div></div>
+<div><label>Yöntem</label><input id="sa-yon" value="${esc(sa.yon??'Havale')}"></div>${takFields('sa',sa)}</div>
 <p id="sa-m" class="mut"></p><button class="pri" onclick="saveSA()">Alışı kaydet</button></div>`}
 function saveSA(){const o=S.sip.find(x=>x.id===selS);if(!o)return;const sup=S.kisi.find(x=>x.id===pk.sts&&x.tur==='t'),say=t=>{const m=$('#sa-m');if(m)m.textContent=t};
   const u=S.urun.find(x=>x.ad===o.ad),b=num(g('sa-birim'));
   if(!sup){say('Tedarikçi seçin.');return}if(b==null||b<=0){say('Birim alış fiyatı gerekli.');return}
   const aid=uid(),tarih=g('sa-tar')||o.tarih,mu=kisi(o.kisi),r={id:aid,tarih,kisi:sup.id,tutar:Math.round(o.adet*b*100)/100,vade:g('sa-vade')||null,not:'Sipariş: '+(mu?mu.ad:(o.mus||'')),adet:o.adet,birim:b,ad:o.ad,sip:o.id};
+  {const tk=takRead('sa',r.tutar-(num(g('sa-ode'))||0));if(tk&&tk.err){say(tk.err);return}if(tk){r.tak=tk.tak;r.vade=tk.tak[tk.tak.length-1].t;if(tk.hat!=null)r.hat=tk.hat}}
   if(u)r.urun=u.id;S.alis.push(r);o.ted=sup.id;o.aid=aid;if(u)u.ted=sup.id;
   const ode=num(g('sa-ode'))||0;if(ode>0)S.hr.push({id:uid(),tarih,kisi:sup.id,tutar:ode,yontem:g('sa-yon').trim()||'Havale',not:'Alış ile birlikte',ref:aid});
   pk.sts=null;pk.open=null;sa={};save();render()}
@@ -1011,7 +1048,7 @@ ${top}${picker('au','Ürün (isteğe bağlı)',u||{ad:'Ürün seç…'})}
 <div><label>Vade</label><input id="a-vade" type="date" value="${esc(af.vade??'')}"></div>
 <div><label>Alınan ürün / not</label><input id="a-not" value="${esc(af.not??'')}"></div>
 <div><label>Aynı anda ödeme (USD)</label><input id="a-ode" inputmode="decimal" oninput="aTot()" value="${esc(af.ode??'')}"></div>
-<div><label>Yöntem</label><input id="a-yon" value="${esc(af.yon??'Havale')}"></div></div>
+<div><label>Yöntem</label><input id="a-yon" value="${esc(af.yon??'Havale')}"></div>${takFields('a',af)}</div>
 <label style="display:block;margin:10px 0"><input type="checkbox" id="a-upd" ${af.upd===0?'':'checked'} style="width:auto"> Ürünün alış fiyatını bu fiyatla güncelle (satış maliyeti ve kâr buna göre hesaplanır)</label>
 <p id="at" class="mut"></p><p id="am" class="mut"></p>
 <button class="pri" onclick="saveA()">Alışı kaydet</button><button onclick="fillA()">Tamamı ödendi</button></div>
@@ -1026,6 +1063,7 @@ function saveA(){const sup=aSup(),u=S.urun.find(x=>x.id===pk.au),adet=num(g('a-a
   const not=g('a-not').trim();if(!u&&!not){$('#am').textContent='Ürün seçin veya not yazın.';return}
   const id=uid(),tarih=g('a-tar')||today(),tutar=Math.round(adet*b*100)/100;
   const r={id,tarih,kisi:sup,tutar,vade:g('a-vade')||null,not,adet,birim:b};if(u){r.urun=u.id;r.ad=u.ad}
+  {const tk=takRead('a',tutar-(num(g('a-ode'))||0));if(tk&&tk.err){$('#am').textContent=tk.err;return}if(tk){r.tak=tk.tak;r.vade=tk.tak[tk.tak.length-1].t;if(tk.hat!=null)r.hat=tk.hat}}
   S.alis.push(r);
   if(u&&$('#a-upd')&&$('#a-upd').checked)u.alis=b;
   if(u)u.ted=sup;
@@ -1040,17 +1078,19 @@ function delK(){const e=ekstre(sel);if(e.ev.length||e.od.length){$('#km').textCo
 
 /* ---------- Vade takibi, mizan, risk ---------- */
 const dGun=v=>Math.round((new Date(v+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5);
-function acik(){const r=[];S.kisi.forEach(k=>{const e=ekstre(k.id);e.ev.forEach(x=>{const kal=e.kalan[x.id];if(kal>0.005)r.push({k,m:e.m,id:x.id,src:x.src,ac:x.ac,vade:x.vade||null,kal,t:x.t})})});return r}
+function acik(){const r=[];S.kisi.forEach(k=>{const e=ekstre(k.id);e.ev.forEach(x=>{const kal=e.kalan[x.id];if(!(kal>0.005))return;
+    if(x.tak&&x.tak.length){takRows(x,kal).forEach(q=>{if(q.u>0.005)r.push({k,m:e.m,id:x.id,src:x.src,ac:x.ac.replace(/ · \d+ taksit$/,'')+' · taksit '+q.i+'/'+x.tak.length,vade:q.t,kal:q.u,t:x.t,taksit:1,hat:x.hat})});return}
+    r.push({k,m:e.m,id:x.id,src:x.src,ac:x.ac,vade:x.vade||null,kal,t:x.t,hat:x.hat})})});return r}
 const topl=a=>a.reduce((s,x)=>s+x.kal,0);
 function remind(){const e=$('#rm');if(!e)return;if(tab==='risk'){e.innerHTML='';return}
   const a=acik().filter(x=>x.vade),b=a.filter(x=>!x.m),al=a.filter(x=>x.m);
-  const gec=b.filter(x=>dGun(x.vade)<0),yak=b.filter(x=>{const d=dGun(x.vade);return d>=0&&d<=3}),agec=al.filter(x=>dGun(x.vade)<0);
-  const ms=[];if(gec.length)ms.push(gec.length+' borcun vadesi geçti ('+fm(topl(gec))+')');if(yak.length)ms.push(yak.length+' borç 3 gün içinde ('+fm(topl(yak))+')');if(agec.length)ms.push(agec.length+' alacak gecikti ('+fm(topl(agec))+')');
+  const gec=b.filter(x=>dGun(x.vade)<0),yak=b.filter(x=>{const d=dGun(x.vade);return d>=0&&d<=(x.hat!=null?x.hat:3)}),agec=al.filter(x=>dGun(x.vade)<0);
+  const ms=[];if(gec.length)ms.push(gec.length+' borcun vadesi geçti ('+fm(topl(gec))+')');if(yak.length)ms.push(yak.length+' borç/taksit yaklaşıyor ('+fm(topl(yak))+')');if(agec.length)ms.push(agec.length+' alacak gecikti ('+fm(topl(agec))+')');
   e.innerHTML=tkRem()+(ms.length?`<div class="card" onclick="go('risk')" style="cursor:pointer;border-color:var(--bad)"><b class="bad">⏰ Hatırlatma</b><br>${esc(ms.join(' · '))}<br><span class="mut" style="margin:0">Detay için dokunun</span></div>`:'')}
-function riskGit(kid,id,src){const k=kisi(kid);if(!k)return;ve=null;mh=false;oz=false;pk.open=null;
+function riskGit(kid,id,src,amt){const k=kisi(kid);if(!k)return;ve=null;mh=false;oz=false;pk.open=null;
   if(src==='sip'){tab='sip';sm='s';selS=id;edS=false;render();window.scrollTo(0,0);return}
   tab='cari';ct=k.tur;sel=kid;payRef=src==='alis'||src==='bor'?id:null;render();
-  const e=ekstre(kid),i=$('#p-tut');if(i&&e.kalan[id]!=null)i.value=vl(Math.round(Math.max(0,e.kalan[id])*100)/100);
+  const e=ekstre(kid),i=$('#p-tut');if(i&&e.kalan[id]!=null)i.value=vl(Math.round(Math.max(0,amt!=null?amt:e.kalan[id])*100)/100);
   const c=$('#pay-card');if(c)c.scrollIntoView({behavior:'smooth'})}
 const vSrc=src=>src==='sip'?S.sip:src==='alis'?S.alis:S.bor;
 function vadeAc(src,id){ve={src,id};render();window.scrollTo(0,0)}
@@ -1067,7 +1107,7 @@ function vRisk(){const M=mizan(),A=acik(),bor=A.filter(x=>!x.m),alc=A.filter(x=>
   const gecB=bd.filter(x=>dGun(x.vade)<0),b30=bd.filter(x=>dGun(x.vade)<=30),a30=ad.filter(x=>dGun(x.vade)<=30),gecA=ad.filter(x=>dGun(x.vade)<0);
   const vadesizB=bor.filter(x=>!x.vade);
   const cal=[...bd,...ad].sort((a,b)=>a.vade.localeCompare(b.vade)).slice(0,25).map(x=>{const d=dGun(x.vade),late=d<0;
-    return `<tr class="r" onclick="riskGit('${x.k.id}','${x.id}','${x.src}')"><td>${trD(x.vade)}<br><span class="mut ${late&&!x.m?'bad':''}">${late?-d+' gün gecikti':d===0?'bugün':d+' gün kaldı'}</span></td><td>${esc(x.k.ad)}<br><span class="mut">${x.m?'Alacak':x.k.alt==='kart'?'Kart borcu':'Borç'} · ${esc(x.ac)}</span></td><td class="${x.m?'ok':late?'bad':''}">${fm(x.kal)}</td><td><button type="button" onclick="event.stopPropagation();vadeAc('${x.src}','${x.id}')" style="margin:0">Vade</button></td></tr>`}).join('');
+    return `<tr class="r" onclick="riskGit('${x.k.id}','${x.id}','${x.src}'${x.taksit?','+x.kal:''})"><td>${trD(x.vade)}<br><span class="mut ${late&&!x.m?'bad':''}">${late?-d+' gün gecikti':d===0?'bugün':d+' gün kaldı'}</span></td><td>${esc(x.k.ad)}<br><span class="mut">${x.m?'Alacak':x.k.alt==='kart'?'Kart borcu':'Borç'} · ${esc(x.ac)}</span></td><td class="${x.m?'ok':late?'bad':''}">${fm(x.kal)}</td><td>${x.taksit?`<button type="button" onclick="event.stopPropagation();openRec('${x.src}','${x.id}')" style="margin:0">Plan</button>`:`<button type="button" onclick="event.stopPropagation();vadeAc('${x.src}','${x.id}')" style="margin:0">Vade</button>`}</td></tr>`}).join('');
   const ib=(arr,n)=>arr.slice(0,n||4).map(x=>({l:x.k.ad+' · '+fm(x.kal)+' ›',fn:`riskGit('${x.k.id}','${x.id}','${x.src}')`}));
   const vb=(arr,n)=>arr.slice(0,n||4).map(x=>({l:'Vade ekle: '+x.k.ad+' · '+fm(x.kal),fn:`vadeAc('${x.src}','${x.id}')`}));
   let veCard='';if(ve){const o=vSrc(ve.src).find(x=>x.id===ve.id),kk=o&&kisi(o.kisi);
