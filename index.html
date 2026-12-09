@@ -383,7 +383,9 @@ function delU(){S.urun=S.urun.filter(x=>x.id!==edit);edit=null;save();render()}
 /* ---------- Siparişler ---------- */
 function vSip(){const sw=`<div class="card"><button class="${sm==='s'?'pri':''}" onclick="sm='s';pk.open=null;render()">Satış (sipariş)</button><button class="${sm==='a'?'pri':''}" onclick="sm='a';pk.open=null;render()">Alış (tedarik)</button><button class="${sm==='t'?'pri':''}" onclick="sm='t';pk.open=null;render()">Teklifler${(S.tk||[]).filter(q=>q.durum==='bek').length?' ('+(S.tk||[]).filter(q=>q.durum==='bek').length+')':''}</button></div>`;
   return sw+(sm==='a'?vAlisTab():sm==='t'?vTeklif():vSat())}
-function vAlisTab(){const t=S.kisi.find(x=>x.id===pk.ts&&x.tur==='t'),e=t?ekstre(t.id):{ev:[],kalan:{}};
+function vAlisTab(){const t=S.kisi.find(x=>x.id===pk.ts&&x.tur==='t');let e;
+  if(t)e=ekstre(t.id);
+  else{e={ev:[],kalan:{}};S.kisi.filter(k=>k.tur==='t').forEach(k=>{const x=ekstre(k.id);x.ev.forEach(v=>e.ev.push({...v,ac:k.ad+' · '+v.ac}));Object.assign(e.kalan,x.kalan)})}
   return altForm(e,picker('ts','Tedarikçi',t||{ad:'Tedarikçi seç…'}),!!t)}
 function vSat(){
   if(!S.urun.length)return '<div class="card"><p class="mut">Sipariş girmek için önce Ürünler sekmesinden ürün ekleyin.</p></div>';
@@ -942,7 +944,7 @@ function saveH(){const c=cv(g('p-tut'),g('p-para'));if(!c||c.err){$('#pm').textC
   const h=Object.assign({id:uid(),tarih:g('p-tar')||today(),kisi:sel,yontem:g('p-yon'),not:g('p-not').trim()},c);
   if(payRef&&(S.alis.some(a=>a.id===payRef&&a.kisi===sel)||S.bor.some(a=>a.id===payRef&&a.kisi===sel)))h.ref=payRef;
   payRef=null;S.hr.push(h);save();render()}
-function payAlis(id){payRef=id;render();const e=ekstre(sel),i=$('#p-tut');if(i)i.value=vl(Math.round(Math.max(0,e.kalan[id])*100)/100);const c=$('#pay-card');if(c)c.scrollIntoView({behavior:'smooth'})}
+function payAlis(id){const a0=S.alis.find(x=>x.id===id);if(tab!=='cari'&&a0&&kisi(a0.kisi)){const k=kisi(a0.kisi);er=null;mh=false;oz=false;tab='cari';ct=k.tur;selS=null;selK(k.id)}payRef=id;render();const e=ekstre(sel),i=$('#p-tut');if(i)i.value=vl(Math.round(Math.max(0,e.kalan[id])*100)/100);const c=$('#pay-card');if(c)c.scrollIntoView({behavior:'smooth'})}
 function isoAdd(n){const d=new Date(today()+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function vadeEk(id,n){const e=$('#'+id);if(e)e.value=isoAdd(n)}
 function borForm(){return `<div class="card"><h2>Borç alındı</h2><p class="mut">Bu kaynaktan aldığınız para (kasaya girer, borç olarak yazılır).</p><div class="grid">
