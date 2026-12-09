@@ -392,7 +392,7 @@ function vSat(){
   const cq=qcalc(cu,{...oo,adet:num(of.adet)||1,alisOv:num(of.balis),baseOv:num(of.mal)}),fy=isFinite(cq.fiyat)?Math.round(cq.fiyat*100)/100:0;
   const ek={};const kalanO=o=>{if(!kisi(o.kisi))return null;return (ek[o.kisi]||(ek[o.kisi]=ekstre(o.kisi))).kalan[o.id]};
   const rows=[...S.sip].sort((a,b)=>b.tarih.localeCompare(a.tarih)).map(o=>{const k=kp(o),c=kisi(o.kisi),kl=kalanO(o);
-    return `<tr class="r" onclick="selSip('${o.id}')"><td>${esc(o.tarih)}<br><span class="mut">${esc(c?c.ad:(o.mus||'–'))} · ${esc(o.ad)} ×${o.adet}${o.ted&&kisi(o.ted)?' · tedarik: '+esc(kisi(o.ted).ad):''}${svBadge(o)}</span></td><td>${fm(o.adet*o.fiyat)}</td><td class="${kl>0.005?'bad':'ok'}">${kl==null?'–':kl>0.005?fm(kl):'ödendi'}</td><td class="${k>=0?'ok':'bad'}">${fm(k)}</td></tr>`}).join('');
+    return `<tr class="r" onclick="selSip('${o.id}')"><td>${esc(o.tarih)}<br><span class="mut">${esc(c?c.ad:(o.mus||'–'))} · ${esc(o.ad)} ×${o.adet}${o.ted&&kisi(o.ted)?' · tedarik: '+esc(kisi(o.ted).ad):''}${svBadge(o)}</span></td><td>${fm(o.adet*o.fiyat)}</td><td class="${kl>0.005?'bad':'ok'}">${kl==null?'–':kl>0.005?fm(kl):'ödendi'}</td><td class="${k>=0?'ok':'bad'}">${fm(k)}</td><td><button onclick="event.stopPropagation();selSip('${o.id}');startE()" aria-label="Düzenle">✎</button></td></tr>`}).join('');
   return `${waCard()}<div class="card" id="o-form"><h2>Yeni sipariş</h2><div class="grid">
 ${picker('mus','Müşteri',cm||{ad:'Müşteri seç…'})}
 ${picker('urun','Ürün',cu)}
@@ -416,7 +416,7 @@ ${picker('ots','Tedarikçi',ots||{ad:'Tedarikçi seç…'})}
 <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="o-notd" ${of.notd?'checked':''} onchange="oTot()"> Tedarikçi borcu oluşturma</label></div>
 <p id="ot" class="mut"></p><button type="button" onclick="fillAll()">Tamamını al</button>
 <p id="om" class="mut"></p><button class="pri" onclick="saveO()">Siparişi ekle</button></div>
-<div class="card tw"><h2>Siparişler</h2>${S.sip.length?`<p class="mut">Ödeme girmek veya bakiyeyi görmek için siparişe dokunun.</p><table><tr><th>Sipariş</th><th>Tutar</th><th>Kalan</th><th>Kâr</th></tr>${rows}</table>`:'<p class="mut">Henüz sipariş yok.</p>'}</div>`;
+<div class="card tw"><h2>Siparişler</h2>${S.sip.length?`<p class="mut">Ödeme girmek veya bakiyeyi görmek için siparişe dokunun.</p><table><tr><th>Sipariş</th><th>Tutar</th><th>Kalan</th><th>Kâr</th><th></th></tr>${rows}</table>`:'<p class="mut">Henüz sipariş yok.</p>'}</div>`;
 }
 function saveO(){const u=curU(),m=curM(),adet=num(g('o-adet'));
   if(!u||!m||!adet){$('#om').textContent='Müşteri, ürün ve adet gerekli.';return}
@@ -453,17 +453,17 @@ function vSipDet(){const o=S.sip.find(x=>x.id===selS);if(!o){selS=null;return vS
   const c=kisi(o.kisi),tut=o.adet*o.fiyat,od=S.hr.filter(h=>h.ref===o.id).sort((a,b)=>b.tarih.localeCompare(a.tarih));
   const ode=od.reduce((s,h)=>s+h.tutar,0),e=c?ekstre(o.kisi):null,kal=e?e.kalan[o.id]:tut-ode;
   const gen=Math.max(0,tut-Math.min(ode,tut)-kal);
-  const rows=od.map(h=>`<tr><td>${esc(h.tarih)}<br><span class="mut">${esc(h.yontem||'')}${h.not?' · '+esc(h.not):''}</span></td><td class="ok">${fm(h.tutar)}</td><td><button class="del" onclick="delH('${h.id}')" aria-label="Ödemeyi sil">×</button></td></tr>`).join('');
+  const rows=od.map(h=>`<tr class="r" onclick="editR('hr','${h.id}')"><td>${esc(h.tarih)}<br><span class="mut">${esc(h.yontem||'')}${h.not?' · '+esc(h.not):''}</span></td><td class="ok">${fm(h.tutar)}</td><td><button class="del" onclick="event.stopPropagation();delH('${h.id}')" aria-label="Ödemeyi sil">×</button></td></tr>`).join('');
   return `<div class="card"><button onclick="selS=null;render()">← Siparişler</button><button onclick="startE()">Siparişi düzenle</button><h2 style="margin-top:12px">${esc(o.ad)} ×${o.adet}</h2><p class="mut">${esc(c?c.ad:(o.mus||'–'))} · ${esc(o.tarih)}${o.vade?' · vade '+esc(o.vade):''}</p>
 <p class="mut" style="margin:0">Kalan bakiye</p><div class="big ${kal>0.005?'bad':'ok'}">${kal>0.005?fm(kal):'Ödendi'}</div>
 <p class="mut">Sipariş tutarı ${fm(tut)} · Bu siparişe girilen ödeme ${fm(ode)}${gen>0.005?' · Genel tahsilattan kapanan '+fm(gen):''}</p></div>
-${detCard(o)}${supCard(o,ode)}${tmBox()}<div class="card"><button onclick="waTeklifO('${o.id}')">Tedarikçiden teklif iste (WhatsApp)</button></div>${svCard(o)}${belgeCard(o)}<div class="card"><h2>Ödeme ekle</h2><div class="grid">
+${erOrd(o)?erCard():''}${detCard(o)}${supCard(o,ode)}${tmBox()}<div class="card"><button onclick="waTeklifO('${o.id}')">Tedarikçiden teklif iste (WhatsApp)</button></div>${svCard(o)}${belgeCard(o)}<div class="card"><h2>Ödeme ekle</h2><div class="grid">
 <div><label>Tutar (USD)</label><input id="sp-tut" inputmode="decimal" value="${kal>0.005?esc(vl(Math.round(kal*100)/100)):''}"></div>
 <div><label>Tarih</label><input id="sp-tar" type="date" value="${today()}"></div>
 <div><label>Yöntem</label><input id="sp-yon" value="Havale"></div>
 <div><label>Not</label><input id="sp-not"></div></div>
 <p id="spm" class="mut"></p><button class="pri" onclick="saveSP()">Ödemeyi kaydet</button></div>
-<div class="card tw"><h2>Bu siparişin ödemeleri</h2>${od.length?`<table><tr><th>Ödeme</th><th>Tutar</th><th></th></tr>${rows}</table>`:'<p class="mut">Henüz ödeme girilmedi.</p>'}
+<div class="card tw"><h2>Bu siparişin ödemeleri</h2>${od.length?`<p class="mut" style="margin:0 0 8px">Düzenlemek için ödemeye dokunun.</p><table><tr><th>Ödeme</th><th>Tutar</th><th></th></tr>${rows}</table>`:'<p class="mut">Henüz ödeme girilmedi.</p>'}
 <button class="del" style="margin-top:12px" onclick="delO('${o.id}')">Siparişi ve ödemelerini sil</button></div>`}
 function detCard(o){const op=o.opt,tut=o.adet*o.fiyat,hv=tut*o.hv/100,SG={s:'Standart',f:'Filamentçi',b:'Baskıcı'};
   const sat=[['Birim maliyet',fm(o.mal)+(op&&!o.duz?(op.direkt?' (elle girilmiş)':' (alış '+fm(op.alis)+(op.kargolu?' + kargo '+fm(op.kargo):' · kargosuz')+')'):'')],
@@ -476,7 +476,7 @@ function supCard(o,alinan){const a=o.aid?S.alis.find(x=>x.id===o.aid):null;if(!a
   const kal=ekstre(a.kisi).kalan[a.id],od=a.tutar-kal,gecik=kal>0.005&&a.vade&&a.vade<today();
   return `<div class="card"><h2>Tedarikçi: ${esc(t.ad)}</h2><p class="mut">Alış ${fm(a.tutar)} (${a.adet} × ${fm(a.birim)})${a.vade?' · vade '+esc(a.vade):' · vade girilmemiş'}</p>
 <div class="big ${kal>0.005?'bad':'ok'}">${kal>0.005?fm(kal):'Ödendi'}</div><p class="mut">Tedarikçiye ödenen ${fm(od)}${gecik?' · <span class="bad">vadesi geçti</span>':''}<br>Nakit durumu: müşteriden alınan ${fm(alinan)} − tedarikçiye ödenen ${fm(od)} = <b>${fm(alinan-od)}</b></p>
-${kal>0.005?`<button class="pri" onclick="riskGit('${a.kisi}','${a.id}','alis')">Tedarikçiye öde</button>`:''}<button onclick="vadeAc2('alis','${a.id}')">Vade</button><button onclick="ct='t';selK('${a.kisi}');tab='cari';render()">Tedarikçi sayfası</button></div>`}
+${kal>0.005?`<button class="pri" onclick="riskGit('${a.kisi}','${a.id}','alis')">Tedarikçiye öde</button>`:''}<button onclick="editR('alis','${a.id}')">Alışı düzenle</button><button onclick="vadeAc2('alis','${a.id}')">Vade</button><button onclick="ct='t';selK('${a.kisi}');tab='cari';render()">Tedarikçi sayfası</button></div>`}
 /* ---------- WhatsApp: sipariş okuma + tedarikçi mesajı ---------- */
 const waNum=t=>{let d=String(t||'').trim(),pl=d.startsWith('+');d=d.replace(/\D/g,'');if(!d)return '';if(pl)return d;if(d.startsWith('00'))return d.slice(2);if(d.startsWith('0'))return '90'+d.slice(1);if(d.length===10&&d[0]==='5')return '90'+d;return d};
 const waKey=x=>String(x||'').toLocaleLowerCase('tr').replace(/\s+/g,' ').trim();
@@ -893,6 +893,9 @@ function araOpen(i){const r=ARR[i];if(!r)return;er=null;mh=false;oz=false;
   if(r.k==='gg'){tab='gg';selS=null;sel=null;editR('gg',r.id);return}
   if(r.k==='urun'){tab='urun';selS=null;sel=null;edit=r.id;render();window.scrollTo(0,0);return}
   const k=kisi(r.kisi||r.id);if(!k)return;tab='cari';ct=k.tur;selS=null;selK(k.id);if(r.k!=='kisi')editR(r.k,r.id)}
+function openRec(src,id){const r=(({hr:S.hr,alis:S.alis,bor:S.bor})[src]||[]).find(x=>x.id===id);if(!r)return;const k=kisi(r.kisi);if(!k)return;
+  er=null;mh=false;oz=false;tab='cari';ct=k.tur;selS=null;selK(k.id);editR(src,id)}
+function erOrd(o){if(!er||(er.src!=='hr'&&er.src!=='alis'))return false;const r=erRec();return !!r&&(er.src==='hr'?r.ref===o.id:r.id===o.aid)}
 function vKisi(){
   if(oz)return vOzet();
   const k=kisi(sel),e=ekstre(sel),m=e.m;
@@ -978,7 +981,7 @@ function delB(id){const b0=S.bor.find(b=>b.id===id);if(b0&&b0.mh){S.hr=S.hr.filt
 function altForm(e,top,ok){top=top||'';ok=ok!==false;const u=S.urun.find(x=>x.id===pk.au);
   const open=[...e.ev].filter(x=>e.kalan[x.id]>0.005).length;
   const list=[...e.ev].sort((a,b)=>b.t.localeCompare(a.t)).map(x=>{const kal=e.kalan[x.id],od=x.tut-kal;
-    return `<tr${tab==='cari'?` class="r" onclick="editR('alis','${x.id}')"`:''}><td>${esc(x.t)}<br><span class="mut">${esc(x.ac)}${x.birim!=null?' · '+fm(x.birim)+'/adet':''}${x.vade?' · vade '+esc(x.vade):''}</span></td><td>${fm(x.tut)}<br><span class="mut ok">Ödenen ${fm(od)}</span></td><td class="${kal>0.005?'bad':'ok'}">${kal>0.005?fm(kal):'Ödendi'}${kal>0.005?`<br><button onclick="event.stopPropagation();payAlis('${x.id}')">Öde</button>`:''}</td></tr>`}).join('');
+    return `<tr class="r" onclick="${tab==='cari'?`editR('alis','${x.id}')`:`openRec('alis','${x.id}')`}"><td>${esc(x.t)}<br><span class="mut">${esc(x.ac)}${x.birim!=null?' · '+fm(x.birim)+'/adet':''}${x.vade?' · vade '+esc(x.vade):''}</span></td><td>${fm(x.tut)}<br><span class="mut ok">Ödenen ${fm(od)}</span></td><td class="${kal>0.005?'bad':'ok'}">${kal>0.005?fm(kal):'Ödendi'}${kal>0.005?`<br><button onclick="event.stopPropagation();payAlis('${x.id}')">Öde</button>`:''}</td></tr>`}).join('');
   return `<div class="card"><h2>Alış ekle</h2><div class="grid">
 ${top}${picker('au','Ürün (isteğe bağlı)',u||{ad:'Ürün seç…'})}
 <div><label>Adet</label><input id="a-adet" inputmode="decimal" oninput="aTot()" value="${esc(af.adet??'')}"></div>
