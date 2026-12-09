@@ -104,7 +104,7 @@ nav button{flex:1;border:0;border-radius:0;margin:0;background:none;color:var(--
 nav button.on{color:var(--ac);box-shadow:inset 0 -3px 0 var(--ac)}
 </style></head>
 <body>
-<main><h1>Tezgâh</h1><div id="sy"></div><div id="rm"></div><div id="v"></div></main>
+<main><div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 14px"><h1 style="margin:0">Tezgâh</h1><button onclick="go('ara');const e=$('#ar-q');if(e)e.focus()">🔍 Ara</button></div><div id="sy"></div><div id="rm"></div><div id="v"></div></main>
 <nav><button data-t="urun" onclick="go('urun')">Ürünler</button><button data-t="sip" onclick="go('sip')">Siparişler</button><button data-t="cari" onclick="go('cari')">Cari</button><button data-t="gg" onclick="go('gg')">Gelir-Gider</button><button data-t="rap" onclick="go('rap')">Rapor</button><button data-t="risk" onclick="go('risk')">Risk</button></nav>
 <script>
 const KEY='ticaret-defteri-v1';
@@ -175,7 +175,7 @@ function ekstre(id){const k=kisi(id),m=k.tur==='m';
 function go(t){tab=t;er=null;mh=false;ve=null;edit=null;sel=null;selS=null;edS=false;pk.open=null;render();window.scrollTo(0,0)}
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  $('#v').innerHTML={urun:vUrun,sip:()=>selS?vSipDet():vSip(),cari:vCari,gg:vGg,rap:vRap,risk:vRisk}[tab]();
+  $('#v').innerHTML={urun:vUrun,sip:()=>selS?vSipDet():vSip(),cari:vCari,gg:vGg,rap:vRap,risk:vRisk,ara:vAra}[tab]();
   remind();
   if(tab==='urun')prev();
   if((tab==='sip'||tab==='cari'||tab==='urun')&&pk.open)pkList();
@@ -183,6 +183,7 @@ function render(){
   if(tab==='cari'||tab==='sip')aTot();
   if(tab==='cari'&&mh)mPrev();
   if(tab==='sip'&&!selS)oTot();
+  if(tab==='ara')araRes();
 }
 
 /* Ürün / müşteri seçici: açılır liste yerine dokunulabilir, aranabilir liste */
@@ -838,6 +839,60 @@ function erSave(){const r=erRec();if(!r)return;const t=er.src,say=x=>{const m=$(
     if(t==='gg'){if(!r.mh)r.tur=g('er-tur');r.kat=g('er-kat').trim()||'Diğer';if(g('er-kap')==='s')r.kap='s';else delete r.kap;
       if(r.mh){const b=S.bor.find(x=>x.mh===r.mh);if(b){erApply(b,c);b.tarih=r.tarih;b.not='Harcama: '+r.kat+(r.not?' · '+r.not:'')}}}}
   er=null;save();render()}
+/* ---------- Arama: sade (tek kutu) ve detaylı ---------- */
+let qs={q:'',adv:0,tur:'',kisi:'',d1:'',d2:'',t1:'',t2:'',acik:0,gec:0},ARR=[];
+const fold=x=>String(x==null?'':x).toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c');
+function araRecs(){const R=[],kn=id=>{const k=kisi(id);return k?k.ad:''};
+  S.sip.forEach(o=>R.push({k:'sip',id:o.id,tur:'Sipariş',t:o.tarih,b:(kn(o.kisi)||o.mus||'–')+' · '+o.ad+' ×'+o.adet,a:o.ted&&kn(o.ted)?'tedarik: '+kn(o.ted):'',tut:o.adet*o.fiyat,kisi:o.kisi,vade:o.vade,txt:[o.ad,kn(o.kisi),o.mus,o.not,o.ted&&kn(o.ted)]}));
+  S.hr.forEach(h=>{const k=kisi(h.kisi);R.push({k:'hr',id:h.id,tur:k&&k.tur==='m'?'Tahsilat':'Ödeme',t:h.tarih,b:kn(h.kisi),a:[h.yontem,h.not,orjT(h)].filter(Boolean).join(' · '),tut:h.tutar,orj:h.orj,kisi:h.kisi,txt:[kn(h.kisi),h.yontem,h.not,h.para]})});
+  S.alis.forEach(a=>R.push({k:'alis',id:a.id,tur:'Alış',t:a.tarih,b:kn(a.kisi)+' · '+(a.ad||a.not||'Alış'),a:a.not||'',tut:a.tutar,kisi:a.kisi,vade:a.vade,txt:[kn(a.kisi),a.ad,a.not]}));
+  S.bor.forEach(b=>R.push({k:'bor',id:b.id,tur:'Borç',t:b.tarih,b:kn(b.kisi),a:b.not||'',tut:b.tutar,orj:b.orj,kisi:b.kisi,vade:b.vade,txt:[kn(b.kisi),b.not,b.para]}));
+  S.gg.forEach(x=>R.push({k:'gg',id:x.id,tur:x.tur==='gel'?'Gelir':'Gider',t:x.tarih,b:x.kat,a:[x.not,x.kap==='s'?'şahsi':'',x.kart&&kn(x.kart)].filter(Boolean).join(' · '),tut:x.tutar,orj:x.orj,txt:[x.kat,x.not,x.para,x.kap==='s'?'şahsi':'']}));
+  S.kisi.forEach(k=>R.push({k:'kisi',id:k.id,tur:({m:'Müşteri',t:'Tedarikçi',k:'Borç kaynağı'})[k.tur]||'Kişi',t:'',b:k.ad,a:k.tel||'',txt:[k.ad,k.tel]}));
+  S.urun.forEach(u=>R.push({k:'urun',id:u.id,tur:'Ürün',t:'',b:u.ad,a:'',tut:u.alis,txt:[u.ad,u.grup]}));
+  return R}
+function araHay(r){const amt=[];[r.tut,r.orj].forEach(v=>{if(v!=null&&!isNaN(v)){amt.push(String(v),vl(v),v.toFixed(2).replace('.',','))}});
+  return fold([r.tur,r.b,r.a,r.t,r.t?trD(r.t):'',r.vade,r.vade?trD(r.vade):'',...(r.txt||[]),...amt].filter(x=>x!=null&&x!=='').join(' | '))}
+function araRead(){const v=id=>{const e=$('#'+id);return e?e.value:null};
+  const q=v('ar-q');if(q!=null)qs.q=q;
+  if($('#ar-tur')){qs.tur=v('ar-tur');qs.kisi=v('ar-kisi');qs.d1=v('ar-d1');qs.d2=v('ar-d2');qs.t1=v('ar-t1');qs.t2=v('ar-t2');qs.acik=$('#ar-acik').checked?1:0;qs.gec=$('#ar-gec').checked?1:0}}
+const araAny=()=>!!(qs.q.trim()||(qs.adv&&(qs.tur||qs.kisi.trim()||qs.d1||qs.d2||qs.t1||qs.t2||qs.acik||qs.gec)));
+function araIn(){araRead();araRes()}
+function araAdv(){araRead();qs.adv=qs.adv?0:1;render()}
+function araClr(){qs={q:'',adv:qs.adv,tur:'',kisi:'',d1:'',d2:'',t1:'',t2:'',acik:0,gec:0};render();const e=$('#ar-q');if(e)e.focus()}
+function vAra(){const sel=(v,l)=>`<option value="${v}"${qs.tur===v?' selected':''}>${l}</option>`;
+  return `<div class="card"><input id="ar-q" type="search" placeholder="Ara: kişi, ürün, not, tutar, tarih…" value="${esc(qs.q)}" oninput="araIn()" autocomplete="off">
+<p class="mut" style="margin:8px 0 0"><button type="button" onclick="araAdv()">${qs.adv?'Detaylı aramayı kapat':'Detaylı arama'}</button>${araAny()?'<button type="button" onclick="araClr()">Temizle</button>':''}</p>
+${qs.adv?`<div class="grid" style="margin-top:10px">
+<div><label>Tür</label><select id="ar-tur" onchange="araIn()">${sel('','Hepsi')}${sel('sip','Sipariş')}${sel('hr','Ödeme / tahsilat')}${sel('alis','Alış')}${sel('bor','Borç')}${sel('gg','Gelir-gider')}${sel('kisi','Kişi')}${sel('urun','Ürün')}</select></div>
+<div><label>Kişi adı</label><input id="ar-kisi" value="${esc(qs.kisi)}" oninput="araIn()"></div>
+<div><label>Tarih: başlangıç</label><input id="ar-d1" type="date" value="${esc(qs.d1)}" onchange="araIn()"></div>
+<div><label>Tarih: bitiş</label><input id="ar-d2" type="date" value="${esc(qs.d2)}" onchange="araIn()"></div>
+<div><label>Tutar en az (USD)</label><input id="ar-t1" inputmode="decimal" value="${esc(qs.t1)}" oninput="araIn()"></div>
+<div><label>Tutar en çok (USD)</label><input id="ar-t2" inputmode="decimal" value="${esc(qs.t2)}" oninput="araIn()"></div></div>
+<label class="chk"><input type="checkbox" id="ar-acik" ${qs.acik?'checked':''} onchange="araIn()"> Yalnız ödenmemiş (kalanı olan) sipariş, alış ve borçlar</label>
+<label class="chk"><input type="checkbox" id="ar-gec" ${qs.gec?'checked':''} onchange="araIn()"> Yalnız vadesi geçmiş olanlar</label>`:''}</div><div id="ar-res"></div>`}
+function araRes(){const e=$('#ar-res');if(!e)return;
+  if(!araAny()){ARR=[];e.innerHTML='<p class="mut">Aramak için yazın. Birden fazla kelimeyi birlikte yazabilirsiniz (örn. “ali nisan havale”). Türkçe harf yazmanız gerekmez. Daha ince filtre için “Detaylı arama”yı açın.</p>';return}
+  const toks=fold(qs.q.trim()).split(/\s+/).filter(Boolean),adv=qs.adv,kf=adv?fold(qs.kisi.trim()):'',t1=adv?num(qs.t1):null,t2=adv?num(qs.t2):null,ek={},td=today();
+  const kal=r=>{if(!r.kisi||!kisi(r.kisi))return null;const x=ek[r.kisi]||(ek[r.kisi]=ekstre(r.kisi));return x.kalan[r.id]};
+  let out=araRecs().filter(r=>{
+    if(adv){if(qs.tur&&r.k!==qs.tur)return false;
+      if(kf){const k=r.kisi?kisi(r.kisi):r.k==='kisi'?kisi(r.id):null;if(!k||!fold(k.ad).includes(kf))return false}
+      if(qs.d1&&(!r.t||r.t<qs.d1))return false;if(qs.d2&&(!r.t||r.t>qs.d2))return false;
+      if(t1!=null&&(r.tut==null||r.tut<t1))return false;if(t2!=null&&(r.tut==null||r.tut>t2))return false;
+      if(qs.acik||qs.gec){if(!(r.k==='sip'||r.k==='alis'||r.k==='bor'))return false;const k=kal(r);if(k==null||k<=0.005)return false;if(qs.gec&&!(r.vade&&r.vade<td))return false}}
+    if(toks.length){const h=araHay(r);if(!toks.every(t=>h.includes(t)))return false}return true});
+  out.sort((a,b)=>(b.t||'').localeCompare(a.t||''));
+  const n=out.length,tt=out.filter(r=>r.tut!=null&&r.k!=='kisi'&&r.k!=='urun'),cap=80;ARR=out.slice(0,cap);
+  const same=new Set(out.map(r=>r.tur)).size===1&&out.length&&out[0].tut!=null&&out[0].k!=='urun';
+  const head=n?`<p class="mut">${n} sonuç${same?' · toplam '+fm(out.reduce((s,r)=>s+(r.tut||0),0)):''}${n>cap?' · ilk '+cap+' gösteriliyor, aramayı daraltın':''}</p>`:'<p class="mut">Sonuç yok. Daha az kelime deneyin ya da filtreleri gevşetin.</p>';
+  e.innerHTML=head+ARR.map((r,i)=>`<div class="card" style="padding:10px;margin-bottom:8px;cursor:pointer" onclick="araOpen(${i})"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.b)}</b>${r.tut!=null?`<span>${fm(r.tut)}</span>`:''}</div><span class="mut" style="margin:0">${esc(r.tur)}${r.t?' · '+esc(r.t):''}${r.a?' · '+esc(r.a):''}</span></div>`).join('')}
+function araOpen(i){const r=ARR[i];if(!r)return;er=null;mh=false;oz=false;
+  if(r.k==='sip'){openSip(r.id);return}
+  if(r.k==='gg'){tab='gg';selS=null;sel=null;editR('gg',r.id);return}
+  if(r.k==='urun'){tab='urun';selS=null;sel=null;edit=r.id;render();window.scrollTo(0,0);return}
+  const k=kisi(r.kisi||r.id);if(!k)return;tab='cari';ct=k.tur;selS=null;selK(k.id);if(r.k!=='kisi')editR(r.k,r.id)}
 function vKisi(){
   if(oz)return vOzet();
   const k=kisi(sel),e=ekstre(sel),m=e.m;
