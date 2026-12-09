@@ -193,7 +193,7 @@ function keepQ(){keepP();['adet','kar'].forEach(k=>{const e=$('#q-'+k);if(e)qf[k
 function keepM(){['tut','para','tar','not','vade'].forEach(k=>{const e=$('#m-'+k);if(e)mf[k]=e.value})}
 function keepA(){keepM();keepQ();['adet','birim','tar','vade','not','ode','yon'].forEach(k=>{const e=$('#a-'+k);if(e)af[k]=e.value});const u=$('#a-upd');if(u)af.upd=u.checked?1:0}
 function keepO(){keepA();keepQ();{const e=$('#wa-txt');if(e)wa.txt=e.value;const e2=$('#wt-txt');if(e2)wt.txt=e2.value;const e3=$('#wt-ted');if(e3)wt.tid=e3.value}['balis','tode','tvade','mal'].forEach(k=>{const e=$('#o-'+k);if(e)of[k]=e.value});const nd=$('#o-notd');if(nd)of.notd=nd.checked?1:0;['adet','fiyat','tar','vade','ode','yon'].forEach(k=>{const e=$('#o-'+k);if(e)of[k]=e.value});
-  ['adet','fiyat','mal','tar','vade','hv'].forEach(k=>{const e=$('#e-'+k);if(e)oe[k]=e.value})}
+  ['adet','fiyat','mal','tar','vade','hv'].forEach(k=>{const e=$('#e-'+k);if(e)oe[k]=e.value});const yf=$('#e-yfy');if(yf)oe.yfy=yf.checked?1:0}
 function pkOpen(k){keepO();pk.open=pk.open===k?null:k;pk.q='';render()}
 function pkSet(k,id){keepO();pk[k]=id;pk.open=null;
   if(k==='au'){const u=S.urun.find(x=>x.id===id);if(u)af.birim=vl(u.alis)}
@@ -746,12 +746,15 @@ function vadeAc2(src,id){ve={src,id};tab='risk';render();window.scrollTo(0,0)}
 const r4=x=>vl(Math.round(x*10000)/10000);
 function startE(){const o=S.sip.find(x=>x.id===selS);if(!o)return;
   const u=S.urun.find(x=>x.ad===o.ad);pk.eu=u?u.id:null;pk.em=o.kisi||null;pk.open=null;
-  oe={adet:vl(o.adet),fiyat:r4(o.fiyat),mal:r4(o.mal),hv:vl(o.hv),tar:o.tarih,vade:o.vade||''};edS=true;render();window.scrollTo(0,0)}
+  oe={adet:vl(o.adet),fiyat:r4(o.fiyat),mal:r4(o.mal),hv:vl(o.hv),tar:o.tarih,vade:o.vade||'',kg:o.opt?(o.opt.kargolu?1:0):null,yfy:0,mkg:null,kargoU:null};edS=true;render();window.scrollTo(0,0)}
 function vSipEdit(o){
   const cm=S.kisi.find(x=>x.id===pk.em)||{ad:kisi(o.kisi)?kisi(o.kisi).ad:(o.mus||'–')},cu=S.urun.find(x=>x.id===pk.eu)||{ad:o.ad};
   return `<div class="card"><button onclick="edS=false;pk.open=null;render()">← Vazgeç</button><h2 style="margin-top:12px">Siparişi düzenle</h2><div class="grid">
 ${picker('em','Müşteri',cm)}
 ${picker('eu','Ürün',cu)}
+<div style="grid-column:1/-1"><label>Kargo</label><div>${tg(oe.kg===1,'Kargolu',"setEK(1)")}${tg(oe.kg===0,'Kargosuz',"setEK(0)")}</div>
+<label class="chk" style="margin-top:8px"><input type="checkbox" id="e-yfy" ${oe.yfy?'checked':''}> Birim fiyatı da yeniden hesapla</label>
+<p class="mut" style="margin:0">Kargolu/Kargosuz seçince birim maliyet (alış ± kargo) yeniden hesaplanır. Birim fiyat, kutuyu işaretlerseniz müşteri tipine ve havaleye göre yenilenir; işaretlemezseniz sizde kalır.</p></div>
 <div><label>Adet</label><input id="e-adet" inputmode="decimal" value="${esc(oe.adet)}"></div>
 <div><label>Birim fiyat (USD)</label><input id="e-fiyat" inputmode="decimal" value="${esc(oe.fiyat)}"></div>
 <div><label>Birim maliyet (USD)</label><input id="e-mal" inputmode="decimal" value="${esc(oe.mal)}"></div>
@@ -760,11 +763,21 @@ ${picker('eu','Ürün',cu)}
 <div><label>Vade</label><input id="e-vade" type="date" value="${esc(oe.vade)}"></div></div>
 <p class="mut">Ürünü değiştirirseniz birim maliyet yeni ürünün maliyetiyle yenilenir, birim fiyat sizde kalır. Müşteriyi değiştirirseniz bu siparişe girilmiş ödemeler de yeni müşteriye geçer.</p>
 <p id="se" class="mut"></p><button class="pri" onclick="saveE()">Değişiklikleri kaydet</button></div>`}
+function setEK(v){keepO();const o=S.sip.find(x=>x.id===selS);if(!o)return;
+  const u=S.urun.find(x=>x.id===pk.eu)||S.urun.find(x=>x.ad===o.ad);oe.kg=v;
+  if(!u){render();return}
+  const op=o.opt||{},c=qcalc(u,{seg:op.seg||'s',havale:(num(oe.hv)||0)>0,yer:op.yer||yerler()[0].ad,adet:num(oe.adet)||o.adet,kargolu:!!v,alisOv:op.alis!=null?op.alis:undefined});
+  oe.mal=r4(c.base);oe.mkg=oe.mal;oe.kargoU=c.kargo;
+  if(oe.yfy&&isFinite(c.fiyat)&&c.fiyat>0)oe.fiyat=r4(Math.round(c.fiyat*100)/100);
+  render()}
 function saveE(){const o=S.sip.find(x=>x.id===selS);if(!o)return;
   const adet=num(g('e-adet')),fiyat=num(g('e-fiyat')),mal=num(g('e-mal')),hv=num(g('e-hv'));
   if(!adet||adet<=0||fiyat==null||mal==null||hv==null||hv<0){$('#se').textContent='Adet, birim fiyat ve birim maliyet gerekli.';return}
   const u=S.urun.find(x=>x.id===pk.eu),m=S.kisi.find(x=>x.id===pk.em);
-  if(Math.abs(mal-o.mal)>1e-6||Math.abs(hv-o.hv)>1e-6)o.duz=1;
+  const kgOk=oe.kg!=null&&oe.mkg!=null&&Math.abs(mal-num(oe.mkg))<1e-6,hvDeg=Math.abs(hv-o.hv)>1e-6;
+  if((!kgOk&&Math.abs(mal-o.mal)>1e-6)||hvDeg)o.duz=1;
+  if(kgOk){const u0=S.urun.find(x=>x.id===pk.eu)||S.urun.find(x=>x.ad===o.ad);
+    o.opt=Object.assign({seg:'s',havale:hv>0,yer:yerler()[0].ad,alis:u0?u0.alis:undefined},o.opt||{},{kargolu:!!oe.kg,kargo:oe.kargoU,direkt:false});if(!hvDeg)delete o.duz}
   o.adet=adet;o.fiyat=fiyat;o.mal=mal;o.hv=hv;o.tarih=g('e-tar')||o.tarih;o.vade=g('e-vade')||null;
   if(u)o.ad=u.ad;
   if(o.aid){const a=S.alis.find(x=>x.id===o.aid);if(a){a.adet=adet;a.tutar=Math.round(adet*a.birim*100)/100;if(u){a.urun=u.id;a.ad=u.ad}}}
